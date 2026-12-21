@@ -1,18 +1,19 @@
 COMPOSE := docker compose -f docker/compose.yaml
 
-.PHONY: start stop reset backend
+.PHONY: test-backend start stop build-backend reset-db
 
-start:
+test-backend:
+	backend/gradlew -p backend test
+
+start: test-backend
 	$(COMPOSE) up -d --build --wait
 
 stop:
 	$(COMPOSE) down
 
-# 백엔드만 테스트·빌드 후 재시작
-backend:
+build-backend: test-backend
 	$(COMPOSE) up -d --build --wait backend
 
-# DB 데이터까지 삭제하고 다시 시작
-reset:
+reset-db:
 	$(COMPOSE) down -v
 	$(MAKE) start
