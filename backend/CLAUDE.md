@@ -7,14 +7,10 @@ with AI summaries. Package root: `com.consulthistory`.
 
 ## Commands
 
-Run from the repo root (Docker must be running — tests use Testcontainers):
+`make` targets are in the root `CLAUDE.md`. A single test, from the repo root
+(Docker must be running — tests use Testcontainers):
 
 ```bash
-make test-backend        # all backend tests (backend/gradlew -p backend test)
-make start               # tests, then build + run db and backend via docker compose
-make build-backend       # tests, then rebuild/restart backend only
-make reset-db            # drop DB volume and start again (re-runs init.sql)
-
 backend/gradlew -p backend test --tests 'com.consulthistory.architecture.LayeredArchitectureTest'
 ```
 
