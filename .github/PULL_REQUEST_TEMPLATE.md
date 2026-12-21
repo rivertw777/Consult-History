@@ -1,4 +1,3 @@
-<!-- 제목: <type>(<scope>): <subject> -->
 
 Closes #
 
