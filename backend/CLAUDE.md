@@ -1,39 +1,45 @@
-# CLAUDE.md
+# Backend
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Java 25, Spring Boot 4, MyBatis, PostgreSQL 18. Package root: `com.consulthistory`.
+This file adds to the root `CLAUDE.md`.
 
-Spring Boot 4 + MyBatis + PostgreSQL 18 backend (Java 25) for a mini consultation-history system
-with AI summaries. Package root: `com.consulthistory`.
+## Layout
+
+| Path | What |
+|------|------|
+| `src/main/java/.../<domain>/` | One package per domain, layers inside |
+| `src/main/java/.../common/` | Cross-domain code: exception handling, logging |
+| `src/main/resources/mapper/<domain>/*.xml` | SQL |
+| `src/main/resources/application.properties` | Settings. The DB connection is set in `docker/compose.yaml` |
+| `../docker/postgres/init.sql` | Schema source of truth, also used by the tests |
 
 ## Commands
 
-`make` targets are in the root `CLAUDE.md`. A single test, from the repo root
-(Docker must be running — tests use Testcontainers):
+Run from the repo root with Docker running. `make` targets are in the root `CLAUDE.md`.
 
-```bash
-backend/gradlew -p backend test --tests 'com.consulthistory.architecture.LayeredArchitectureTest'
-```
+| Command | What |
+|---------|------|
+| `backend/gradlew -p backend test --tests '*ConsultationServiceTest'` | One test class |
 
-Always run tests through Gradle: `build.gradle` sets the `test` profile and `user.timezone=Asia/Seoul`,
-and the Testcontainers init script path (`../docker/postgres/init.sql`) is relative to `backend/`.
+- Run tests only through Gradle. It sets the `test` profile, the time zone and the `init.sql` path.
+- With the backend running, the API docs are at http://localhost:8081/swagger-ui/index.html.
 
-Ports and DB credentials live in `docker/.env`; `application.properties` reads them as
-`POSTGRES_*` environment variables.
+## Rules
 
-## Where things are defined
+- Schema change: edit `init.sql` and `docs/001-data-model.md` together. There is no migration tool,
+  so an existing DB needs `make reset-db`.
+- Time is `timestamptz` in the DB and `OffsetDateTime` in Java. Containers and tests run in `Asia/Seoul`.
+- Spring Boot 4 and Spring 7 differ from older versions. Check the docs before relying on memory.
 
-- Schema: `docker/postgres/init.sql` is the source of truth (also mounted into the compose DB
-  and the test container); `docs/001-data-model.md` explains it. No migrations tool —
-  a schema change on an existing DB needs `make reset-db`.
-- SQL: `src/main/resources/mapper/<domain>/*.xml` (`mybatis.mapper-locations`); snake_case
-  columns map to camelCase automatically.
-- Timezone: containers and tests run in `Asia/Seoul`; timestamps are `timestamptz` / `OffsetDateTime`.
+| When | Skill |
+|------|-------|
+| Writing production code | `.claude/skills/layered-architecture` |
+| Writing or editing tests | `.claude/skills/test-writing` |
+| Adding a log call or a catch block | `.claude/skills/logging` |
 
-## Conventions
+## Workflow
 
-Project rules are in skills — follow them:
-
-- `.claude/skills/layered-architecture` — layers, naming, dependency direction (production code)
-- `.claude/skills/test-writing` — test type per layer, Given-When-Then style, gotchas
-
-Dependency rules are enforced by `src/test/java/com/consulthistory/architecture/LayeredArchitectureTest.java`.
+1. Follow the checklist in `layered-architecture`, and add tests in the same change.
+2. While working, run the affected test class. Before finishing, run `make test-backend`.
+3. When an endpoint changes, run `make build-backend` and call it once for real.
+   Delete the rows you created.

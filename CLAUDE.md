@@ -1,31 +1,45 @@
-# CLAUDE.md
+# Consult-History
 
-Mini consultation-history system with AI summaries. Area-specific rules live in each area's
-`CLAUDE.md` and `.claude/skills/` (e.g. `backend/CLAUDE.md`).
+Mini consultation-history system with AI summaries.
+This file covers the whole repo; each area adds its own `CLAUDE.md` with the same sections.
 
 ## Layout
 
-- `backend/` — Spring Boot API (see `backend/CLAUDE.md`)
-- `frontend/` — not started yet
-- `docker/` — `compose.yaml`, backend `Dockerfile`, `postgres/init.sql` (schema source of truth)
-- `docs/` — design docs (`001-data-model.md`)
+| Path | What |
+|------|------|
+| `backend/` | Spring Boot API. Read `backend/CLAUDE.md` before working there |
+| `frontend/` | React app, not started yet |
+| `docker/` | `compose.yaml`, backend `Dockerfile`, `.env` (ports, DB credentials), `postgres/init.sql` |
+| `specs/<nnn>-<feature>/spec.md` | Feature specs. Source of truth for behavior |
+| `docs/` | Design docs. `001-data-model.md` explains the schema |
 
 ## Commands
 
-Run from the repo root; Docker must be running.
+Run from the repo root with Docker running.
 
-```bash
-make start          # backend tests, then build + run db and backend via docker compose
-make stop
-make test-backend   # all backend tests (Testcontainers)
-make build-backend  # backend tests, then rebuild/restart backend only
-make reset-db       # drop DB volume and start again (re-runs init.sql)
-```
+| Command | What |
+|---------|------|
+| `make start` | Backend tests, then build and run db + backend |
+| `make stop` | Stop everything, keep the data |
+| `make test-backend` | All backend tests |
+| `make build-backend` | Backend tests, then rebuild and restart the backend |
+| `make reset-db` | **Deletes all local data**, then re-runs `init.sql`. Ask the user first |
 
-## Git
+## Rules
 
-- Conventions: `.github/CONTRIBUTING.md`. CI runs `make test-backend` on every PR.
-- Starting a task: create its issue first (title `[<type>] <설명>`, label `<type>`, body from its template),
-  then branch off `main` as `<type>/<issue-number>-<slug>`.
-- Finished work goes in through `/merge` (review → PR → CI → squash merge).
-- Never commit or push to `main` directly.
+- Read the feature's spec before coding. To change behavior, change the spec first.
+- Never put customer name, phone or consultation content in logs.
+- Never commit secrets. `docker/.env` is committed.
+
+| When | Skill |
+|------|-------|
+| Writing or editing a comment in any file | `.claude/skills/comments` |
+
+## Workflow
+
+1. Create an issue: title `[<type>] <설명>`, label `<type>`, body from its template.
+2. Branch off `main` as `<type>/<issue-number>-<slug>`. Never commit or push to `main`.
+3. Implement with tests and run them. Report failures as they are.
+4. The user types `/land` for review → PR → CI → squash merge.
+
+Types, commit and PR format: `.github/CONTRIBUTING.md`.

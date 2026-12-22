@@ -18,7 +18,11 @@ repositories {
 }
 
 dependencies {
+	implementation 'com.github.gavlyukovskiy:p6spy-spring-boot-starter:2.1.0'
 	implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0'
+	implementation 'org.springframework.boot:spring-boot-starter-aspectj'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	runtimeOnly 'org.postgresql:postgresql'
@@ -39,7 +43,9 @@ tasks.named('bootJar') {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// 입력으로 등록하지 않으면 스키마만 바뀌었을 때 Gradle이 테스트를 건너뛴다
+	inputs.file('../docker/postgres/init.sql')
 	systemProperty 'spring.profiles.active', 'test'
-	// 운영 컨테이너(TZ=Asia/Seoul)와 같은 타임존. PgJDBC가 JVM 타임존을 DB 세션 타임존으로 보낸다
+	// PgJDBC가 JVM 타임존을 DB 세션에 보내므로 docker/compose.yaml의 TZ와 맞춘다
 	systemProperty 'user.timezone', 'Asia/Seoul'
 }

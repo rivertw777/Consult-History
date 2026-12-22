@@ -21,9 +21,12 @@ make stop
 | 서비스 | 주소 |
 |--------|------|
 | Backend | http://localhost:8081 |
+| API 문서 (Swagger UI) | http://localhost:8081/swagger-ui/index.html |
 | PostgreSQL | localhost:5433 (계정은 `docker/.env`) |
 
 ## 문서
 
 - [데이터 모델](docs/001-data-model.md)
+- 기능 스펙
+  - [상담 이력 등록](specs/001-consultation-create/spec.md)
 - [Git 컨벤션](.github/CONTRIBUTING.md)
