@@ -3,6 +3,7 @@ package com.consulthistory.consultation.mapper;
 import com.consulthistory.consultation.domain.Consultation;
 import com.consulthistory.consultation.dto.ConsultationCursor;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
+import com.consulthistory.consultation.dto.ConsultationUpdateRequest;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -17,7 +18,10 @@ public interface ConsultationMapper {
 
     Optional<Consultation> findById(Long id);
 
-    // 다음 페이지가 있는지 알 수 있게 size보다 한 건 더 읽는다. content는 읽지 않아 null이다
+    // 상담이 없거나 version이 다르면 저장하지 않고 빈 값을 돌려준다
+    Optional<Consultation> update(@Param("id") Long id, @Param("request") ConsultationUpdateRequest request);
+
+    // 다음 페이지가 있는지 알 수 있게 size보다 한 건 더 읽는다. content와 version은 읽지 않아 null이다
     List<Consultation> search(@Param("cursor") ConsultationCursor cursor,
                               @Param("request") ConsultationSearchRequest request);
 }

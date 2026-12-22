@@ -5,6 +5,7 @@ import com.consulthistory.consultation.dto.ConsultationCreateRequest;
 import com.consulthistory.consultation.dto.ConsultationDetailResponse;
 import com.consulthistory.consultation.dto.ConsultationListItemResponse;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
+import com.consulthistory.consultation.dto.ConsultationUpdateRequest;
 import com.consulthistory.consultation.service.ConsultationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -49,5 +51,11 @@ class ConsultationController {
     @GetMapping("/{id}")
     ConsultationDetailResponse get(@PathVariable Long id) {
         return consultationService.get(id);
+    }
+
+    @Operation(summary = "상담 이력 수정")
+    @PutMapping("/{id}")
+    ConsultationDetailResponse update(@PathVariable Long id, @Valid @RequestBody ConsultationUpdateRequest request) {
+        return consultationService.update(id, request);
     }
 }

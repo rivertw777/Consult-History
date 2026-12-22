@@ -9,14 +9,30 @@
         VALUES (#{customerName}, #{customerPhone}, #{type}, #{content}, #{status}, #{consultedAt})
         ON CONFLICT ON CONSTRAINT uk_consultation_duplicate DO NOTHING
         RETURNING id, customer_name, customer_phone, type, content, status,
-                  consulted_at, created_at, updated_at
+                  consulted_at, created_at, updated_at, version
     </select>
 
     <select id="findById" resultType="com.consulthistory.consultation.domain.Consultation">
         SELECT id, customer_name, customer_phone, type, content, status,
-               consulted_at, created_at, updated_at
+               consulted_at, created_at, updated_at, version
         FROM consultation
         WHERE id = #{id}
+    </select>
+
+    <select id="update" resultType="com.consulthistory.consultation.domain.Consultation"
+            affectData="true" flushCache="true">
+        UPDATE consultation
+        SET customer_name = #{request.customerName},
+            customer_phone = #{request.customerPhone},
+            type = #{request.type},
+            content = #{request.content},
+            status = #{request.status},
+            consulted_at = #{request.consultedAt},
+            updated_at = now(),
+            version = version + 1
+        WHERE id = #{id} AND version = #{request.version}
+        RETURNING id, customer_name, customer_phone, type, content, status,
+                  consulted_at, created_at, updated_at, version
     </select>
 
     <sql id="sortColumn">

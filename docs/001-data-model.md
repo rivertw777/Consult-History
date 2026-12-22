@@ -35,6 +35,7 @@ erDiagram
         timestamptz consulted_at "NOT NULL, 상담 일시"
         timestamptz created_at "NOT NULL, 등록 일시"
         timestamptz updated_at "NOT NULL, 수정 일시"
+        integer version "NOT NULL, 수정 버전"
     }
 
     consultation_summary {
@@ -66,6 +67,7 @@ erDiagram
 | consulted_at | timestamptz | | 실제 상담한 일시. 상담사가 입력하고, 애플리케이션에서 분 단위로 잘라 저장. 2000-01-01 0시(한국 시간) 이후 |
 | created_at | timestamptz | now() | 시스템에 등록된 일시 |
 | updated_at | timestamptz | now() | 마지막 수정 일시. 애플리케이션에서 갱신 |
+| version | integer | 0 | 수정 버전. 수정할 때마다 애플리케이션에서 1씩 올려 동시 수정을 감지 |
 
 ### 1.2. 코드 값
 

@@ -9,6 +9,7 @@ import com.consulthistory.consultation.dto.ConsultationDetailResponse;
 import com.consulthistory.consultation.dto.ConsultationListItemResponse;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
 import com.consulthistory.consultation.dto.ConsultationSort;
+import com.consulthistory.consultation.dto.ConsultationUpdateRequest;
 import com.consulthistory.consultation.exception.ConsultationExceptionCase;
 import com.consulthistory.consultation.service.ConsultationService;
 import org.apache.tomcat.util.http.InvalidParameterException;
@@ -35,11 +36,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -80,7 +83,7 @@ class ConsultationControllerTest {
                 OffsetDateTime createdAt = OffsetDateTime.parse("2026-12-01T10:41:12+09:00");
                 given(consultationService.create(any())).willReturn(new ConsultationDetailResponse(
                         1L, "김민수", "01012345678", ConsultationType.COMPLAINT, "요금 문의",
-                        consultedAt, ConsultationStatus.IN_PROGRESS, createdAt, createdAt));
+                        consultedAt, ConsultationStatus.IN_PROGRESS, createdAt, createdAt, 0));
 
                 // when
                 ResultActions result = postBody(BODY);
@@ -97,7 +100,8 @@ class ConsultationControllerTest {
                                   "consultedAt": "2026-12-01T10:30:00+09:00",
                                   "status": "IN_PROGRESS",
                                   "createdAt": "2026-12-01T10:41:12+09:00",
-                                  "updatedAt": "2026-12-01T10:41:12+09:00"
+                                  "updatedAt": "2026-12-01T10:41:12+09:00",
+                                  "version": 0
                                 }
                                 """));
             }
@@ -351,7 +355,7 @@ class ConsultationControllerTest {
             OffsetDateTime consultedAt = OffsetDateTime.parse("2026-12-01T10:30:00+09:00");
             given(consultationService.get(1L)).willReturn(new ConsultationDetailResponse(
                     1L, "김민수", "01012345678", ConsultationType.COMPLAINT, "첫 줄\n둘째 줄",
-                    consultedAt, ConsultationStatus.COMPLETED, consultedAt.plusMinutes(11), consultedAt.plusHours(1)));
+                    consultedAt, ConsultationStatus.COMPLETED, consultedAt.plusMinutes(11), consultedAt.plusHours(1), 3));
 
             // when
             ResultActions result = mockMvc.perform(get("/api/consultations/1"));
@@ -368,7 +372,8 @@ class ConsultationControllerTest {
                               "consultedAt": "2026-12-01T10:30:00+09:00",
                               "status": "COMPLETED",
                               "createdAt": "2026-12-01T10:41:00+09:00",
-                              "updatedAt": "2026-12-01T11:30:00+09:00"
+                              "updatedAt": "2026-12-01T11:30:00+09:00",
+                              "version": 3
                             }
                             """, JsonCompareMode.STRICT));
         }
@@ -408,6 +413,190 @@ class ConsultationControllerTest {
                     .andExpect(jsonPath("$.detail").value("요청 형식이 올바르지 않습니다."))
                     .andExpect(jsonPath("$.errors").doesNotExist());
             then(consultationService).should(never()).get(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("상담 수정")
+    class Update {
+
+        private static final String UPDATE_BODY =
+                BODY.replace("\"status\": \"IN_PROGRESS\"", "\"status\": \"IN_PROGRESS\", \"version\": 3");
+
+        @Nested
+        @DisplayName("올바른 요청일 때")
+        class WhenRequestIsValid {
+
+            @Test
+            @DisplayName("200과 수정된 상담 상세를 응답한다")
+            void respondsWithUpdatedDetail() throws Exception {
+                // given
+                OffsetDateTime consultedAt = OffsetDateTime.parse("2026-12-01T10:30:00+09:00");
+                given(consultationService.update(any(), any())).willReturn(new ConsultationDetailResponse(
+                        1L, "김민수", "01012345678", ConsultationType.COMPLAINT, "요금 문의", consultedAt,
+                        ConsultationStatus.IN_PROGRESS, consultedAt.plusMinutes(11), consultedAt.plusHours(1), 4));
+
+                // when
+                ResultActions result = putBody(UPDATE_BODY);
+
+                // then
+                result.andExpect(status().isOk())
+                        .andExpect(content().json("""
+                                {
+                                  "id": 1,
+                                  "customerName": "김민수",
+                                  "customerPhone": "01012345678",
+                                  "type": "COMPLAINT",
+                                  "content": "요금 문의",
+                                  "consultedAt": "2026-12-01T10:30:00+09:00",
+                                  "status": "IN_PROGRESS",
+                                  "createdAt": "2026-12-01T10:41:00+09:00",
+                                  "updatedAt": "2026-12-01T11:30:00+09:00",
+                                  "version": 4
+                                }
+                                """, JsonCompareMode.STRICT));
+            }
+
+            @Test
+            @DisplayName("ID와, 앞뒤 공백·하이픈·초를 없앤 값을 서비스에 넘긴다")
+            void passesIdAndNormalizedValues() throws Exception {
+                // given
+                String body = UPDATE_BODY.replace("김민수", " 김민수 ")
+                        .replace("01012345678", "010-1234-5678")
+                        .replace("10:30:00", "10:30:15");
+
+                // when
+                ResultActions result = putBody(body);
+
+                // then
+                result.andExpect(status().isOk());
+                ArgumentCaptor<ConsultationUpdateRequest> captor = ArgumentCaptor.captor();
+                then(consultationService).should().update(eq(1L), captor.capture());
+                ConsultationUpdateRequest request = captor.getValue();
+                assertThat(request.consultedAt()).isEqualTo("2026-12-01T10:30:00+09:00");
+                assertThat(request).isEqualTo(new ConsultationUpdateRequest(
+                        "김민수", "01012345678", ConsultationType.COMPLAINT, "요금 문의",
+                        request.consultedAt(), ConsultationStatus.IN_PROGRESS, 3));
+            }
+        }
+
+        @Nested
+        @DisplayName("검증에 실패할 때")
+        class WhenValidationFails {
+
+            @Test
+            @DisplayName("처리 상태와 수정 버전을 포함해 빠진 항목을 모두 errors로 응답하고 저장하지 않는다")
+            void respondsWithEveryMissingField() throws Exception {
+                // when
+                ResultActions result = putBody("{}");
+
+                // then
+                result.andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.detail").value("입력값이 올바르지 않습니다."))
+                        .andExpect(jsonPath("$.instance").value("/api/consultations/1"))
+                        .andExpect(jsonPath("$.errors[*].message").value(containsInAnyOrder(
+                                "고객명을 입력해 주세요.", "연락처를 입력해 주세요.", "상담 유형을 선택해 주세요.",
+                                "상담 내용을 입력해 주세요.", "상담 일시를 입력해 주세요.",
+                                "처리 상태를 선택해 주세요.", "수정 버전이 필요합니다.")));
+                then(consultationService).should(never()).update(any(), any());
+            }
+
+            @ParameterizedTest
+            @CsvSource(delimiter = '|', value = {
+                    "김민수      | \\t\\n        | customerName  | 고객명을 입력해 주세요.",
+                    "김민수      | 김\\u0000    | customerName  | 사용할 수 없는 문자가 포함되어 있습니다.",
+                    "01012345678 | 010 1234 5678 | customerPhone | 연락처는 숫자 8~15자리로 입력해 주세요.",
+                    "요금 문의   | \\t\\n        | content       | 상담 내용을 입력해 주세요.",
+                    "요금 문의   | 요금\\u0000  | content       | 사용할 수 없는 문자가 포함되어 있습니다.",
+                    "2026-12-01  | 2999-12-01    | consultedAt   | 상담 일시는 현재보다 늦을 수 없습니다.",
+                    "2026-12-01  | 1999-12-31    | consultedAt   | 상담 일시는 2000년 1월 1일 이후로 입력해 주세요.",
+            })
+            @DisplayName("등록과 같은 규칙과 문구로 거부한다")
+            void respondsWithViolation(String valid, String invalid, String field, String message) throws Exception {
+                // when
+                ResultActions result = putBody(UPDATE_BODY.replace(valid, invalid));
+
+                // then
+                expectViolation(result, field, message);
+            }
+
+            @Test
+            @DisplayName("고객명 51자와 상담 내용 10,001자는 거부한다")
+            void rejectsTooLongValues() throws Exception {
+                // when
+                ResultActions result = putBody(UPDATE_BODY
+                        .replace("김민수", "가".repeat(51)).replace("요금 문의", "가".repeat(10_001)));
+
+                // then
+                expectViolation(result, "customerName", "고객명은 50자 이하로 입력해 주세요.");
+                expectViolation(result, "content", "상담 내용은 10,000자 이하로 입력해 주세요.");
+            }
+
+            private void expectViolation(ResultActions result, String field, String message) throws Exception {
+                result.andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.errors[?(@.field == '%s')].message", field).value(hasItem(message)));
+                then(consultationService).should(never()).update(any(), any());
+            }
+        }
+
+        @Nested
+        @DisplayName("요청 형식이 잘못됐을 때")
+        class WhenRequestIsMalformed {
+
+            @ParameterizedTest
+            @CsvSource(delimiter = '|', value = {
+                    "/1   | {           | [",
+                    "/1   | IN_PROGRESS | ABC",
+                    "/1   | : 3         | : \"abc\"",
+                    "/abc | {           | {",
+                    "/99999999999999999999 | { | {",
+            })
+            @DisplayName("errors 없이 400을 응답한다")
+            void respondsBadRequestWithoutErrors(String path, String valid, String malformed) throws Exception {
+                // when
+                ResultActions result = mockMvc.perform(put("/api/consultations" + path)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(UPDATE_BODY.replace(valid, malformed)));
+
+                // then
+                result.andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.detail").value("요청 형식이 올바르지 않습니다."))
+                        .andExpect(jsonPath("$.errors").doesNotExist());
+                then(consultationService).should(never()).update(any(), any());
+            }
+        }
+
+        @Nested
+        @DisplayName("수정할 수 없을 때")
+        class WhenUpdateIsRejected {
+
+            @ParameterizedTest
+            @CsvSource(delimiter = '|', value = {
+                    "CONSULTATION_NOT_FOUND | 404 | 상담을 찾을 수 없습니다.",
+                    "DUPLICATE_ON_UPDATE    | 409 | 고객명, 연락처, 상담 유형, 상담 일시가 모두 같은 상담이 이미 있습니다.",
+                    "STALE_CONSULTATION     | 409 | 그사이 수정된 상담입니다. 최신 내용을 확인한 뒤 다시 수정해 주세요.",
+            })
+            @DisplayName("원인에 맞는 상태와 문구를 응답한다")
+            void respondsWithReason(ConsultationExceptionCase reason, int status, String detail) throws Exception {
+                // given
+                given(consultationService.update(any(), any())).willThrow(new BusinessException(reason));
+
+                // when
+                ResultActions result = putBody(UPDATE_BODY);
+
+                // then
+                result.andExpect(status().is(status))
+                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                        .andExpect(jsonPath("$.detail").value(detail))
+                        .andExpect(jsonPath("$.instance").value("/api/consultations/1"))
+                        .andExpect(jsonPath("$.errors").doesNotExist());
+            }
+        }
+
+        private ResultActions putBody(String body) throws Exception {
+            return mockMvc.perform(put("/api/consultations/1")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body));
         }
     }
 
