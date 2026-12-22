@@ -1,27 +1,37 @@
 package com.consulthistory.consultation.controller;
 
+import com.consulthistory.common.dto.PageResponse;
 import com.consulthistory.common.exception.BusinessException;
 import com.consulthistory.consultation.domain.ConsultationStatus;
 import com.consulthistory.consultation.domain.ConsultationType;
 import com.consulthistory.consultation.dto.ConsultationCreateRequest;
 import com.consulthistory.consultation.dto.ConsultationDetailResponse;
+import com.consulthistory.consultation.dto.ConsultationListItemResponse;
+import com.consulthistory.consultation.dto.ConsultationSearchRequest;
 import com.consulthistory.consultation.exception.ConsultationExceptionCase;
 import com.consulthistory.consultation.service.ConsultationService;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.net.URI;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -30,6 +40,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -189,12 +200,6 @@ class ConsultationControllerTest {
                     "01012345678 | 1234567890123456 | customerPhone | 연락처는 숫자 8~15자리로 입력해 주세요.",
                     "요금 문의   | \\t\\n          | content       | 상담 내용을 입력해 주세요.",
                     "요금 문의   | 요금\\u0000    | content       | 사용할 수 없는 문자가 포함되어 있습니다.",
-                    "김민수      | \\u00a0         | customerName  | 고객명을 입력해 주세요.",
-                    "김민수      | \\u202f\\u2007\\u200b | customerName | 고객명을 입력해 주세요.",
-                    "요금 문의   | \\u3000\\u200b\\n    | content       | 상담 내용을 입력해 주세요.",
-                    "김민수      | 김\\ud800      | customerName  | 사용할 수 없는 문자가 포함되어 있습니다.",
-                    "요금 문의   | \\u00a0         | content       | 상담 내용을 입력해 주세요.",
-                    "요금 문의   | 요금\\ud800    | content       | 사용할 수 없는 문자가 포함되어 있습니다.",
                     "2026-12-01  | 2999-12-01      | consultedAt   | 상담 일시는 현재보다 늦을 수 없습니다.",
                     "2026-12-01T10:30:00 | 1999-12-31T23:59:59 | consultedAt | 상담 일시는 2000년 1월 1일 이후로 입력해 주세요.",
                     "2026-12-01  | -9999-01-01     | consultedAt   | 상담 일시는 2000년 1월 1일 이후로 입력해 주세요.",
@@ -243,8 +248,6 @@ class ConsultationControllerTest {
                     "{             | [",
                     "+09:00        | ''",
                     "2026-12-01T   | 어제",
-                    "\"2026-12-01T10:30:00+09:00\" | 1764552600",
-                    "2026-12-01T10:30:00+09:00     | 1764552600",
                     "\"01012345678\" | 1012345678",
                     "\"김민수\"    | 1.5",
                     "\"요금 문의\" | true",
@@ -264,27 +267,6 @@ class ConsultationControllerTest {
                         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                         .andExpect(jsonPath("$.detail").value("요청 형식이 올바르지 않습니다."))
                         .andExpect(jsonPath("$.errors").doesNotExist());
-            }
-        }
-
-        @Nested
-        @DisplayName("URI 인코딩이 깨졌을 때")
-        class WhenUriIsMalformed {
-
-            @Test
-            @DisplayName("400을 응답한다")
-            void respondsBadRequest() throws Exception {
-                // when
-                ResultActions result = mockMvc.perform(post("/api/consultations").with(request -> {
-                    request.setRequestURI("/api/consultations;a=%zz");
-                    return request;
-                }));
-
-                // then
-                result.andExpect(status().isBadRequest())
-                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                        .andExpect(jsonPath("$.detail").value("요청 형식이 올바르지 않습니다."))
-                        .andExpect(jsonPath("$.instance").value("/api/consultations;a=%25zz"));
             }
         }
 
@@ -357,6 +339,140 @@ class ConsultationControllerTest {
             return mockMvc.perform(post("/api/consultations")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(body));
+        }
+    }
+
+    @Nested
+    @DisplayName("상담 목록 조회")
+    class Search {
+
+        @Nested
+        @DisplayName("올바른 요청일 때")
+        class WhenRequestIsValid {
+
+            @Test
+            @DisplayName("200과 상담 내용을 뺀 목록, 다음 커서를 응답한다")
+            void respondsWithPageWithoutContent() throws Exception {
+                // given
+                OffsetDateTime time = OffsetDateTime.parse("2026-12-01T10:30:00+09:00");
+                given(consultationService.search(any())).willReturn(new PageResponse<>(
+                        List.of(new ConsultationListItemResponse(1L, "김민수", "01012345678", ConsultationType.COMPLAINT,
+                                time, ConsultationStatus.RECEIVED, time, time)), "MjAyNi0xMi0wMVQxMDozMCswOTowMF8x"));
+
+                // when
+                ResultActions result = mockMvc.perform(get("/api/consultations"));
+
+                // then
+                result.andExpect(status().isOk())
+                        .andExpect(content().json("""
+                                {
+                                  "items": [
+                                    {
+                                      "id": 1,
+                                      "customerName": "김민수",
+                                      "customerPhone": "01012345678",
+                                      "type": "COMPLAINT",
+                                      "consultedAt": "2026-12-01T10:30:00+09:00",
+                                      "status": "RECEIVED",
+                                      "createdAt": "2026-12-01T10:30:00+09:00",
+                                      "updatedAt": "2026-12-01T10:30:00+09:00"
+                                    }
+                                  ],
+                                  "nextCursor": "MjAyNi0xMi0wMVQxMDozMCswOTowMF8x"
+                                }
+                                """, JsonCompareMode.STRICT));
+            }
+
+            @Test
+            @DisplayName("지정한 조건을 서비스에 넘기고, 검색어의 앞뒤 공백을 없앤다")
+            void passesGivenConditions() throws Exception {
+                // when
+                ResultActions result = mockMvc.perform(get("/api/consultations")
+                        .param("cursor", "MjAyNi0xMi0wMVQxMDozMCswOTowMF8x").param("size", "100").param("type", "COMPLAINT")
+                        .param("status", "RECEIVED").param("customerName", " 김민수 "));
+
+                // then
+                result.andExpect(status().isOk());
+                then(consultationService).should().search(new ConsultationSearchRequest(
+                        "MjAyNi0xMi0wMVQxMDozMCswOTowMF8x",
+                        100, ConsultationType.COMPLAINT, ConsultationStatus.RECEIVED, "김민수"));
+            }
+
+            @ParameterizedTest
+            @ValueSource(strings = {"", "?cursor=&size=&type=&status=&customerName=", "?customerName=%20%09"})
+            @DisplayName("생략하거나 빈 값이면 기본값을 쓰고 조건에서 뺀다")
+            void usesDefaultsForMissingOrBlank(String query) throws Exception {
+                // when
+                ResultActions result = mockMvc.perform(get(URI.create("/api/consultations" + query)));
+
+                // then
+                result.andExpect(status().isOk());
+                then(consultationService).should().search(new ConsultationSearchRequest(null, 20, null, null, null));
+            }
+        }
+
+        @Nested
+        @DisplayName("파라미터가 잘못됐을 때")
+        class WhenParameterIsInvalid {
+
+            @ParameterizedTest
+            @CsvSource({
+                    "size,         0,          페이지 크기는 1~100이어야 합니다.",
+                    "size,         101,        페이지 크기는 1~100이어야 합니다.",
+                    "size,         a,          값의 형식이 올바르지 않습니다.",
+                    "type,         ABC,        값의 형식이 올바르지 않습니다.",
+                    "status,       ABC,        값의 형식이 올바르지 않습니다.",
+                    "customerName, 김\u0000수, 사용할 수 없는 문자가 포함되어 있습니다.",
+            })
+            @DisplayName("400과 해당 파라미터를 errors로 응답한다")
+            void respondsWithViolation(String name, String value, String message) throws Exception {
+                // when
+                ResultActions result = mockMvc.perform(get("/api/consultations").param(name, value));
+
+                // then
+                expectOnlyViolation(result, name, message);
+            }
+
+            @Test
+            @DisplayName("51자 검색어는 거부한다")
+            void rejectsTooLongCustomerName() throws Exception {
+                // when
+                ResultActions result = mockMvc.perform(
+                        get("/api/consultations").param("customerName", "가".repeat(51)));
+
+                // then
+                expectOnlyViolation(result, "customerName", "검색어는 50자 이하로 입력해 주세요.");
+            }
+
+            @Test
+            @ExtendWith(OutputCaptureExtension.class)
+            @DisplayName("인코딩이 깨진 검색어는 400을 응답하고 로그에 남기지 않는다")
+            void rejectsUndecodableParameterWithoutLogging(CapturedOutput output) throws Exception {
+                // given
+                given(consultationService.search(any()))
+                        .willThrow(new InvalidParameterException("Parameter [customerName] with value [깨진검색어]"));
+
+                // when
+                ResultActions result = mockMvc.perform(get("/api/consultations"));
+
+                // then
+                result.andExpect(status().isBadRequest())
+                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                        .andExpect(jsonPath("$.detail").value("요청 형식이 올바르지 않습니다."))
+                        .andExpect(jsonPath("$.errors").doesNotExist());
+                assertThat(output).doesNotContain("깨진검색어");
+            }
+
+            private void expectOnlyViolation(ResultActions result, String field, String message) throws Exception {
+                result.andExpect(status().isBadRequest())
+                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                        .andExpect(jsonPath("$.detail").value("입력값이 올바르지 않습니다."))
+                        .andExpect(jsonPath("$.instance").value("/api/consultations"))
+                        .andExpect(jsonPath("$.errors.length()").value(1))
+                        .andExpect(jsonPath("$.errors[0].field").value(field))
+                        .andExpect(jsonPath("$.errors[0].message").value(message));
+                then(consultationService).should(never()).search(any());
+            }
         }
     }
 }

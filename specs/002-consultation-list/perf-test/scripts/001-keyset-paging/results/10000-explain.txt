@@ -1,0 +1,94 @@
+== count
+Aggregate (actual rows=1.00 loops=1)
+  Buffers: shared hit=33
+  ->  Index Only Scan using consultation_pkey on consultation (actual rows=10000.00 loops=1)
+        Heap Fetches: 18
+        Index Searches: 1
+        Buffers: shared hit=33
+Planning:
+  Buffers: shared hit=139
+Planning Time: 0.521 ms
+Execution Time: 0.551 ms
+
+== offset-first
+Limit (actual rows=20.00 loops=1)
+  Buffers: shared hit=18
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=20.00 loops=1)
+        Index Searches: 1
+        Buffers: shared hit=18
+Planning:
+  Buffers: shared hit=178
+Planning Time: 0.670 ms
+Execution Time: 0.065 ms
+
+== keyset-first
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=19
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=21.00 loops=1)
+        Index Searches: 1
+        Buffers: shared hit=19
+Planning:
+  Buffers: shared hit=178
+Planning Time: 0.672 ms
+Execution Time: 0.061 ms
+
+== offset-middle
+Limit (actual rows=20.00 loops=1)
+  Buffers: shared hit=1426
+  ->  Sort (actual rows=5020.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 1713kB
+        Buffers: shared hit=1426
+        ->  Seq Scan on consultation (actual rows=10000.00 loops=1)
+              Buffers: shared hit=1420
+Planning:
+  Buffers: shared hit=178
+Planning Time: 0.711 ms
+Execution Time: 6.982 ms
+
+== keyset-middle
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=15
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=21.00 loops=1)
+        Index Cond: (ROW(consulted_at, id) < ROW('2026-06-25 00:50:00+09'::timestamp with time zone, '5009'::bigint))
+        Index Searches: 1
+        Buffers: shared hit=15
+Planning:
+  Buffers: shared hit=191
+Planning Time: 0.747 ms
+Execution Time: 0.079 ms
+
+== offset-last
+Limit (actual rows=20.00 loops=1)
+  Buffers: shared hit=1426
+  ->  Sort (actual rows=10000.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 1713kB
+        Buffers: shared hit=1426
+        ->  Seq Scan on consultation (actual rows=10000.00 loops=1)
+              Buffers: shared hit=1420
+Planning:
+  Buffers: shared hit=178
+Planning Time: 0.671 ms
+Execution Time: 5.096 ms
+
+== keyset-last
+Limit (actual rows=20.00 loops=1)
+  Buffers: shared hit=23
+  ->  Sort (actual rows=20.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 27kB
+        Buffers: shared hit=23
+        ->  Bitmap Heap Scan on consultation (actual rows=20.00 loops=1)
+              Recheck Cond: (ROW(consulted_at, id) < ROW('2026-01-01 17:38:00+09'::timestamp with time zone, '106'::bigint))
+              Heap Blocks: exact=15
+              Buffers: shared hit=17
+              ->  Bitmap Index Scan on idx_consultation_consulted_at (actual rows=20.00 loops=1)
+                    Index Cond: (ROW(consulted_at, id) < ROW('2026-01-01 17:38:00+09'::timestamp with time zone, '106'::bigint))
+                    Index Searches: 1
+                    Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=197
+Planning Time: 0.833 ms
+Execution Time: 0.135 ms
+

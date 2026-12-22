@@ -1,0 +1,369 @@
+일치 건수 김 22176
+일치 건수 민수 274
+일치 건수 김민수 59
+일치 건수 남궁 3
+일치 건수 남궁민수 3
+일치 건수 없는 0
+일치 건수 없는이름 0
+== none-김
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=87
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=21.00 loops=1)
+        Filter: ((customer_name)::text ~~* '%김%'::text)
+        Rows Removed by Filter: 67
+        Index Searches: 1
+        Buffers: shared hit=87
+Planning:
+  Buffers: shared hit=161
+Planning Time: 0.740 ms
+Execution Time: 0.271 ms
+
+== none-민수
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=14167
+  ->  Sort (actual rows=21.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 30kB
+        Buffers: shared hit=14167
+        ->  Seq Scan on consultation (actual rows=274.00 loops=1)
+              Filter: ((customer_name)::text ~~* '%민수%'::text)
+              Rows Removed by Filter: 99726
+              Buffers: shared hit=14161
+Planning:
+  Buffers: shared hit=161
+Planning Time: 0.789 ms
+Execution Time: 36.785 ms
+
+== none-김민수
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=14167
+  ->  Sort (actual rows=21.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 30kB
+        Buffers: shared hit=14167
+        ->  Seq Scan on consultation (actual rows=59.00 loops=1)
+              Filter: ((customer_name)::text ~~* '%김민수%'::text)
+              Rows Removed by Filter: 99941
+              Buffers: shared hit=14161
+Planning:
+  Buffers: shared hit=161
+Planning Time: 1.055 ms
+Execution Time: 47.201 ms
+
+== none-남궁
+Limit (actual rows=3.00 loops=1)
+  Buffers: shared hit=14167
+  ->  Sort (actual rows=3.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=14167
+        ->  Seq Scan on consultation (actual rows=3.00 loops=1)
+              Filter: ((customer_name)::text ~~* '%남궁%'::text)
+              Rows Removed by Filter: 99997
+              Buffers: shared hit=14161
+Planning:
+  Buffers: shared hit=161
+Planning Time: 0.804 ms
+Execution Time: 34.834 ms
+
+== none-남궁민수
+Limit (actual rows=3.00 loops=1)
+  Buffers: shared hit=14167
+  ->  Sort (actual rows=3.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=14167
+        ->  Seq Scan on consultation (actual rows=3.00 loops=1)
+              Filter: ((customer_name)::text ~~* '%남궁민수%'::text)
+              Rows Removed by Filter: 99997
+              Buffers: shared hit=14161
+Planning:
+  Buffers: shared hit=161
+Planning Time: 0.869 ms
+Execution Time: 40.796 ms
+
+== none-없는
+Limit (actual rows=0.00 loops=1)
+  Buffers: shared hit=14167
+  ->  Sort (actual rows=0.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=14167
+        ->  Seq Scan on consultation (actual rows=0.00 loops=1)
+              Filter: ((customer_name)::text ~~* '%없는%'::text)
+              Rows Removed by Filter: 100000
+              Buffers: shared hit=14161
+Planning:
+  Buffers: shared hit=161
+Planning Time: 0.800 ms
+Execution Time: 38.924 ms
+
+== none-없는이름
+Limit (actual rows=0.00 loops=1)
+  Buffers: shared hit=14167
+  ->  Sort (actual rows=0.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=14167
+        ->  Seq Scan on consultation (actual rows=0.00 loops=1)
+              Filter: ((customer_name)::text ~~* '%없는이름%'::text)
+              Rows Removed by Filter: 100000
+              Buffers: shared hit=14161
+Planning:
+  Buffers: shared hit=161
+Planning Time: 0.865 ms
+Execution Time: 37.832 ms
+
+인덱스 크기 trgm 2408 kB
+== trgm-김
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=87
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=21.00 loops=1)
+        Filter: ((customer_name)::text ~~* '%김%'::text)
+        Rows Removed by Filter: 67
+        Index Searches: 1
+        Buffers: shared hit=87
+Planning:
+  Buffers: shared hit=192
+Planning Time: 1.148 ms
+Execution Time: 0.264 ms
+
+== trgm-민수
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=14167
+  ->  Sort (actual rows=21.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 30kB
+        Buffers: shared hit=14167
+        ->  Seq Scan on consultation (actual rows=274.00 loops=1)
+              Filter: ((customer_name)::text ~~* '%민수%'::text)
+              Rows Removed by Filter: 99726
+              Buffers: shared hit=14161
+Planning:
+  Buffers: shared hit=192
+Planning Time: 1.187 ms
+Execution Time: 36.464 ms
+
+== trgm-김민수
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=68
+  ->  Sort (actual rows=21.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 30kB
+        Buffers: shared hit=68
+        ->  Bitmap Heap Scan on consultation (actual rows=59.00 loops=1)
+              Recheck Cond: ((customer_name)::text ~~* '%김민수%'::text)
+              Heap Blocks: exact=59
+              Buffers: shared hit=62
+              ->  Bitmap Index Scan on trgm (actual rows=59.00 loops=1)
+                    Index Cond: ((customer_name)::text ~~* '%김민수%'::text)
+                    Index Searches: 1
+                    Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=192
+Planning Time: 1.271 ms
+Execution Time: 0.426 ms
+
+== trgm-남궁
+Limit (actual rows=3.00 loops=1)
+  Buffers: shared hit=14167
+  ->  Sort (actual rows=3.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=14167
+        ->  Seq Scan on consultation (actual rows=3.00 loops=1)
+              Filter: ((customer_name)::text ~~* '%남궁%'::text)
+              Rows Removed by Filter: 99997
+              Buffers: shared hit=14161
+Planning:
+  Buffers: shared hit=192
+Planning Time: 1.182 ms
+Execution Time: 36.831 ms
+
+== trgm-남궁민수
+Limit (actual rows=3.00 loops=1)
+  Buffers: shared hit=12
+  ->  Sort (actual rows=3.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=12
+        ->  Bitmap Heap Scan on consultation (actual rows=3.00 loops=1)
+              Recheck Cond: ((customer_name)::text ~~* '%남궁민수%'::text)
+              Heap Blocks: exact=1
+              Buffers: shared hit=6
+              ->  Bitmap Index Scan on trgm (actual rows=3.00 loops=1)
+                    Index Cond: ((customer_name)::text ~~* '%남궁민수%'::text)
+                    Index Searches: 1
+                    Buffers: shared hit=5
+Planning:
+  Buffers: shared hit=192
+Planning Time: 1.148 ms
+Execution Time: 0.147 ms
+
+== trgm-없는
+Limit (actual rows=0.00 loops=1)
+  Buffers: shared hit=14167
+  ->  Sort (actual rows=0.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=14167
+        ->  Seq Scan on consultation (actual rows=0.00 loops=1)
+              Filter: ((customer_name)::text ~~* '%없는%'::text)
+              Rows Removed by Filter: 100000
+              Buffers: shared hit=14161
+Planning:
+  Buffers: shared hit=192
+Planning Time: 1.152 ms
+Execution Time: 35.336 ms
+
+== trgm-없는이름
+Limit (actual rows=0.00 loops=1)
+  Buffers: shared hit=11
+  ->  Sort (actual rows=0.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=11
+        ->  Bitmap Heap Scan on consultation (actual rows=0.00 loops=1)
+              Recheck Cond: ((customer_name)::text ~~* '%없는이름%'::text)
+              Buffers: shared hit=5
+              ->  Bitmap Index Scan on trgm (actual rows=0.00 loops=1)
+                    Index Cond: ((customer_name)::text ~~* '%없는이름%'::text)
+                    Index Searches: 1
+                    Buffers: shared hit=5
+Planning:
+  Buffers: shared hit=192
+Planning Time: 1.110 ms
+Execution Time: 0.150 ms
+
+인덱스 크기 idx_consultation_customer_name_bigm 1832 kB
+== bigm-김
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=87
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=21.00 loops=1)
+        Filter: (lower((customer_name)::text) ~~ '%김%'::text)
+        Rows Removed by Filter: 67
+        Index Searches: 1
+        Buffers: shared hit=87
+Planning:
+  Buffers: shared hit=193
+Planning Time: 1.166 ms
+Execution Time: 0.327 ms
+
+== bigm-민수
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=280
+  ->  Sort (actual rows=21.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 30kB
+        Buffers: shared hit=280
+        ->  Bitmap Heap Scan on consultation (actual rows=274.00 loops=1)
+              Recheck Cond: (lower((customer_name)::text) ~~ '%민수%'::text)
+              Heap Blocks: exact=271
+              Buffers: shared hit=274
+              ->  Bitmap Index Scan on idx_consultation_customer_name_bigm (actual rows=274.00 loops=1)
+                    Index Cond: (lower((customer_name)::text) ~~ '%민수%'::text)
+                    Index Searches: 1
+                    Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=193
+Planning Time: 1.102 ms
+Execution Time: 1.062 ms
+
+== bigm-김민수
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=72
+  ->  Sort (actual rows=21.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 30kB
+        Buffers: shared hit=72
+        ->  Bitmap Heap Scan on consultation (actual rows=59.00 loops=1)
+              Recheck Cond: (lower((customer_name)::text) ~~ '%김민수%'::text)
+              Heap Blocks: exact=59
+              Buffers: shared hit=66
+              ->  Bitmap Index Scan on idx_consultation_customer_name_bigm (actual rows=59.00 loops=1)
+                    Index Cond: (lower((customer_name)::text) ~~ '%김민수%'::text)
+                    Index Searches: 1
+                    Buffers: shared hit=7
+Planning:
+  Buffers: shared hit=193
+Planning Time: 1.127 ms
+Execution Time: 0.503 ms
+
+== bigm-남궁
+Limit (actual rows=3.00 loops=1)
+  Buffers: shared hit=10
+  ->  Sort (actual rows=3.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=10
+        ->  Bitmap Heap Scan on consultation (actual rows=3.00 loops=1)
+              Recheck Cond: (lower((customer_name)::text) ~~ '%남궁%'::text)
+              Heap Blocks: exact=1
+              Buffers: shared hit=4
+              ->  Bitmap Index Scan on idx_consultation_customer_name_bigm (actual rows=3.00 loops=1)
+                    Index Cond: (lower((customer_name)::text) ~~ '%남궁%'::text)
+                    Index Searches: 1
+                    Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=193
+Planning Time: 1.060 ms
+Execution Time: 0.138 ms
+
+== bigm-남궁민수
+Limit (actual rows=3.00 loops=1)
+  Buffers: shared hit=14
+  ->  Sort (actual rows=3.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=14
+        ->  Bitmap Heap Scan on consultation (actual rows=3.00 loops=1)
+              Recheck Cond: (lower((customer_name)::text) ~~ '%남궁민수%'::text)
+              Heap Blocks: exact=1
+              Buffers: shared hit=8
+              ->  Bitmap Index Scan on idx_consultation_customer_name_bigm (actual rows=3.00 loops=1)
+                    Index Cond: (lower((customer_name)::text) ~~ '%남궁민수%'::text)
+                    Index Searches: 1
+                    Buffers: shared hit=7
+Planning:
+  Buffers: shared hit=193
+Planning Time: 1.132 ms
+Execution Time: 0.191 ms
+
+== bigm-없는
+Limit (actual rows=0.00 loops=1)
+  Buffers: shared hit=9
+  ->  Sort (actual rows=0.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=9
+        ->  Bitmap Heap Scan on consultation (actual rows=0.00 loops=1)
+              Recheck Cond: (lower((customer_name)::text) ~~ '%없는%'::text)
+              Buffers: shared hit=3
+              ->  Bitmap Index Scan on idx_consultation_customer_name_bigm (actual rows=0.00 loops=1)
+                    Index Cond: (lower((customer_name)::text) ~~ '%없는%'::text)
+                    Index Searches: 1
+                    Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=193
+Planning Time: 1.043 ms
+Execution Time: 0.142 ms
+
+== bigm-없는이름
+Limit (actual rows=0.00 loops=1)
+  Buffers: shared hit=13
+  ->  Sort (actual rows=0.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=13
+        ->  Bitmap Heap Scan on consultation (actual rows=0.00 loops=1)
+              Recheck Cond: (lower((customer_name)::text) ~~ '%없는이름%'::text)
+              Buffers: shared hit=7
+              ->  Bitmap Index Scan on idx_consultation_customer_name_bigm (actual rows=0.00 loops=1)
+                    Index Cond: (lower((customer_name)::text) ~~ '%없는이름%'::text)
+                    Index Searches: 1
+                    Buffers: shared hit=7
+Planning:
+  Buffers: shared hit=193
+Planning Time: 1.069 ms
+Execution Time: 0.162 ms
+

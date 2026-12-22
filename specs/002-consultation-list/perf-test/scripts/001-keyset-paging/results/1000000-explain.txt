@@ -1,0 +1,104 @@
+== count
+Finalize Aggregate (actual rows=1.00 loops=1)
+  Buffers: shared hit=2795
+  ->  Gather (actual rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=2795
+        ->  Partial Aggregate (actual rows=1.00 loops=3)
+              Buffers: shared hit=2795
+              ->  Parallel Index Only Scan using consultation_pkey on consultation (actual rows=333333.33 loops=3)
+                    Heap Fetches: 19
+                    Index Searches: 1
+                    Buffers: shared hit=2795
+Planning:
+  Buffers: shared hit=139
+Planning Time: 0.580 ms
+Execution Time: 23.974 ms
+
+== offset-first
+Limit (actual rows=20.00 loops=1)
+  Buffers: shared hit=23
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=20.00 loops=1)
+        Index Searches: 1
+        Buffers: shared hit=23
+Planning:
+  Buffers: shared hit=178
+Planning Time: 0.728 ms
+Execution Time: 0.119 ms
+
+== keyset-first
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=24
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=21.00 loops=1)
+        Index Searches: 1
+        Buffers: shared hit=24
+Planning:
+  Buffers: shared hit=178
+Planning Time: 0.698 ms
+Execution Time: 0.117 ms
+
+== offset-middle
+Limit (actual rows=20.00 loops=1)
+  Buffers: shared hit=11408 read=131667, temp read=5836 written=10348
+  ->  Gather Merge (actual rows=500020.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=11408 read=131667, temp read=5836 written=10348
+        ->  Sort (actual rows=167021.33 loops=3)
+              Sort Key: consulted_at DESC, id DESC
+              Sort Method: external merge  Disk: 29248kB
+              Buffers: shared hit=11408 read=131667, temp read=5836 written=10348
+              Worker 0:  Sort Method: external merge  Disk: 26488kB
+              Worker 1:  Sort Method: external merge  Disk: 26752kB
+              ->  Parallel Seq Scan on consultation (actual rows=333333.33 loops=3)
+                    Buffers: shared hit=11318 read=131667
+Planning:
+  Buffers: shared hit=178
+Planning Time: 0.693 ms
+Execution Time: 294.187 ms
+
+== keyset-middle
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=24
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=21.00 loops=1)
+        Index Cond: (ROW(consulted_at, id) < ROW('2026-06-25 00:00:00+09'::timestamp with time zone, '537'::bigint))
+        Index Searches: 1
+        Buffers: shared hit=24
+Planning:
+  Buffers: shared hit=191
+Planning Time: 0.828 ms
+Execution Time: 0.149 ms
+
+== offset-last
+Limit (actual rows=20.00 loops=1)
+  Buffers: shared hit=10644 read=132431, temp read=10311 written=10348
+  ->  Gather Merge (actual rows=1000000.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=10644 read=132431, temp read=10311 written=10348
+        ->  Sort (actual rows=333333.33 loops=3)
+              Sort Key: consulted_at DESC, id DESC
+              Sort Method: external merge  Disk: 29280kB
+              Buffers: shared hit=10644 read=132431, temp read=10311 written=10348
+              Worker 0:  Sort Method: external merge  Disk: 26152kB
+              Worker 1:  Sort Method: external merge  Disk: 27056kB
+              ->  Parallel Seq Scan on consultation (actual rows=333333.33 loops=3)
+                    Buffers: shared hit=10554 read=132431
+Planning:
+  Buffers: shared hit=178
+Planning Time: 0.688 ms
+Execution Time: 336.789 ms
+
+== keyset-last
+Limit (actual rows=20.00 loops=1)
+  Buffers: shared hit=23
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=20.00 loops=1)
+        Index Cond: (ROW(consulted_at, id) < ROW('2026-01-01 00:10:00+09'::timestamp with time zone, '10831'::bigint))
+        Index Searches: 1
+        Buffers: shared hit=23
+Planning:
+  Buffers: shared hit=199
+Planning Time: 0.882 ms
+Execution Time: 0.097 ms
+

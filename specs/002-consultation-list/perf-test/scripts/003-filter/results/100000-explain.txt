@@ -1,0 +1,162 @@
+== none-even-COMPLAINT
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=116
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=21.00 loops=1)
+        Filter: ((type)::text = 'COMPLAINT'::text)
+        Rows Removed by Filter: 97
+        Index Searches: 1
+        Buffers: shared hit=116
+Planning:
+  Buffers: shared hit=185
+Planning Time: 0.858 ms
+Execution Time: 0.352 ms
+
+== none-even-COMPLETED
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=27
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=21.00 loops=1)
+        Filter: ((status)::text = 'COMPLETED'::text)
+        Rows Removed by Filter: 6
+        Index Searches: 1
+        Buffers: shared hit=27
+Planning:
+  Buffers: shared hit=182
+Planning Time: 0.793 ms
+Execution Time: 0.097 ms
+
+== none-even-RECEIVED
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=205
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=21.00 loops=1)
+        Filter: ((status)::text = 'RECEIVED'::text)
+        Rows Removed by Filter: 194
+        Index Searches: 1
+        Buffers: shared hit=205
+Planning:
+  Buffers: shared hit=182
+Planning Time: 0.773 ms
+Execution Time: 0.513 ms
+
+== none-even-COMPLAINT-RECEIVED
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=1039
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=21.00 loops=1)
+        Filter: (((type)::text = 'COMPLAINT'::text) AND ((status)::text = 'RECEIVED'::text))
+        Rows Removed by Filter: 1109
+        Index Searches: 1
+        Buffers: shared hit=1039
+Planning:
+  Buffers: shared hit=185
+Planning Time: 0.868 ms
+Execution Time: 2.156 ms
+
+인덱스 크기 4872 kB
+== index-even-COMPLAINT
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=116
+  ->  Index Scan using idx_consultation_consulted_at on consultation (actual rows=21.00 loops=1)
+        Filter: ((type)::text = 'COMPLAINT'::text)
+        Rows Removed by Filter: 97
+        Index Searches: 1
+        Buffers: shared hit=116
+Planning:
+  Buffers: shared hit=203
+Planning Time: 0.861 ms
+Execution Time: 0.321 ms
+
+== index-even-COMPLETED
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=23
+  ->  Index Scan using idx_consultation_status_consulted_at on consultation (actual rows=21.00 loops=1)
+        Index Cond: ((status)::text = 'COMPLETED'::text)
+        Index Searches: 1
+        Buffers: shared hit=23
+Planning:
+  Buffers: shared hit=203
+Planning Time: 0.941 ms
+Execution Time: 0.096 ms
+
+== index-even-RECEIVED
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=24
+  ->  Index Scan using idx_consultation_status_consulted_at on consultation (actual rows=21.00 loops=1)
+        Index Cond: ((status)::text = 'RECEIVED'::text)
+        Index Searches: 1
+        Buffers: shared hit=24
+Planning:
+  Buffers: shared hit=203
+Planning Time: 0.901 ms
+Execution Time: 0.117 ms
+
+== index-even-COMPLAINT-RECEIVED
+Limit (actual rows=21.00 loops=1)
+  Buffers: shared hit=114
+  ->  Index Scan using idx_consultation_status_consulted_at on consultation (actual rows=21.00 loops=1)
+        Index Cond: ((status)::text = 'RECEIVED'::text)
+        Filter: ((type)::text = 'COMPLAINT'::text)
+        Rows Removed by Filter: 90
+        Index Searches: 1
+        Buffers: shared hit=114
+Planning:
+  Buffers: shared hit=203
+Planning Time: 0.929 ms
+Execution Time: 0.383 ms
+
+== index-few-RECEIVED
+Limit (actual rows=5.00 loops=1)
+  Buffers: shared hit=15
+  ->  Index Scan using idx_consultation_status_consulted_at on consultation (actual rows=5.00 loops=1)
+        Index Cond: ((status)::text = 'RECEIVED'::text)
+        Index Searches: 1
+        Buffers: shared hit=15
+Planning:
+  Buffers: shared hit=203
+Planning Time: 0.913 ms
+Execution Time: 0.084 ms
+
+== index-few-COMPLAINT-RECEIVED
+Limit (actual rows=2.00 loops=1)
+  Buffers: shared hit=15
+  ->  Index Scan using idx_consultation_status_consulted_at on consultation (actual rows=2.00 loops=1)
+        Index Cond: ((status)::text = 'RECEIVED'::text)
+        Filter: ((type)::text = 'COMPLAINT'::text)
+        Rows Removed by Filter: 3
+        Index Searches: 1
+        Buffers: shared hit=15
+Planning:
+  Buffers: shared hit=203
+Planning Time: 1.129 ms
+Execution Time: 0.092 ms
+
+== none-few-RECEIVED
+Limit (actual rows=5.00 loops=1)
+  Buffers: shared hit=15595 read=2293 written=21
+  ->  Sort (actual rows=5.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=15595 read=2293 written=21
+        ->  Seq Scan on consultation (actual rows=5.00 loops=1)
+              Filter: ((status)::text = 'RECEIVED'::text)
+              Rows Removed by Filter: 99995
+              Buffers: shared hit=15589 read=2293 written=21
+Planning:
+  Buffers: shared hit=145 read=37
+Planning Time: 1.513 ms
+Execution Time: 24.086 ms
+
+== none-few-COMPLAINT-RECEIVED
+Limit (actual rows=2.00 loops=1)
+  Buffers: shared hit=15548 read=2340 written=44
+  ->  Sort (actual rows=2.00 loops=1)
+        Sort Key: consulted_at DESC, id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=15548 read=2340 written=44
+        ->  Seq Scan on consultation (actual rows=2.00 loops=1)
+              Filter: (((type)::text = 'COMPLAINT'::text) AND ((status)::text = 'RECEIVED'::text))
+              Rows Removed by Filter: 99998
+              Buffers: shared hit=15542 read=2340 written=44
+Planning:
+  Buffers: shared hit=145 read=40 written=9
+Planning Time: 1.393 ms
+Execution Time: 25.804 ms
+

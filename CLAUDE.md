@@ -9,8 +9,9 @@ This file covers the whole repo; each area adds its own `CLAUDE.md` with the sam
 |------|------|
 | `backend/` | Spring Boot API. Read `backend/CLAUDE.md` before working there |
 | `frontend/` | React app, not started yet |
-| `docker/` | `compose.yaml`, backend `Dockerfile`, `.env` (ports, DB credentials), `postgres/init.sql` |
+| `docker/` | `compose.yaml`, backend `Dockerfile`, `.env` (ports, DB credentials), `postgres/` (DB `Dockerfile` with `pg_bigm`, `init.sql`) |
 | `specs/<nnn>-<feature>/spec.md` | Feature specs. Source of truth for behavior |
+| `specs/<nnn>-<feature>/perf-test/` | Performance results behind the spec. `scripts/run.sh` without arguments prints usage. Uses its own DB |
 | `docs/` | Design docs. `001-data-model.md` explains the schema |
 
 ## Commands

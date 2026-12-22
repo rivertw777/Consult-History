@@ -1,6 +1,7 @@
 package com.consulthistory.common.exception;
 
 import lombok.extern.slf4j.Slf4j;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -28,6 +29,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(exceptionCase.getStatus(), exceptionCase.getMessage(), request);
     }
 
+    // 예외 메시지에 검색어(고객명)가 들어 있어 로그에 남기지 않는다
+    @ExceptionHandler
+    ProblemDetail handleUndecodableParameter(InvalidParameterException ex, WebRequest request) {
+        return problem(HttpStatus.BAD_REQUEST, messageFor(HttpStatus.BAD_REQUEST), request);
+    }
+
     @ExceptionHandler
     ProblemDetail handleUnexpectedException(Exception ex, WebRequest request) {
         log.error("Unexpected error", ex);
@@ -39,7 +46,8 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ProblemDetail problem = problem(status, "입력값이 올바르지 않습니다.", request);
         List<FieldViolation> errors = ex.getFieldErrors().stream()
-                .map(error -> new FieldViolation(error.getField(), error.getDefaultMessage()))
+                .map(error -> new FieldViolation(error.getField(),
+                        error.isBindingFailure() ? "값의 형식이 올바르지 않습니다." : error.getDefaultMessage()))
                 .toList();
         problem.setProperty("errors", errors);
         return super.handleExceptionInternal(ex, problem, headers, status, request);

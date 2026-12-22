@@ -62,10 +62,10 @@ including the `ProblemDetail` for 400/404.
 
 ## Mapper tests: real Postgres via Testcontainers
 
-`src/test/resources/application-test.properties` points every test at a
-Testcontainers Postgres 18 running `docker/postgres/init.sql`. The `test` profile is
-set by `build.gradle`, so run tests through Gradle. Plain `@MybatisTest` needs nothing
-extra; each test rolls back.
+`PostgresTestConfig` builds `docker/postgres/Dockerfile` (Postgres 18 + `pg_bigm`) and runs
+`init.sql` in it. Add `@Import(PostgresTestConfig.class)` to every test class that needs the DB;
+`@Nested` classes inherit it. The `test` profile is set by `build.gradle`, so run tests through
+Gradle. Each `@MybatisTest` test rolls back.
 
 No H2 — it cannot run `init.sql`.
 

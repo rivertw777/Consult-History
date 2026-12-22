@@ -6,9 +6,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
-import org.springframework.boot.ansi.AnsiColor;
-import org.springframework.boot.ansi.AnsiOutput;
-import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -17,8 +14,6 @@ import java.io.IOException;
 import java.util.UUID;
 
 @Slf4j
-// 다른 필터가 거부한 요청도 남기도록 먼저 실행한다
-@Order(0)
 @Component
 class RequestLoggingFilter extends OncePerRequestFilter {
 
@@ -45,15 +40,8 @@ class RequestLoggingFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             status = response.getStatus();
         } finally {
-            log.info("◀ {} {} ({}ms)", target, coloredStatus(status), (System.nanoTime() - start) / 1_000_000);
+            log.info("◀ {} {} ({}ms)", target, status, (System.nanoTime() - start) / 1_000_000);
             MDC.remove(REQUEST_ID);
         }
-    }
-
-    private static String coloredStatus(int code) {
-        HttpStatus status = HttpStatus.resolve(code);
-        String text = status == null ? String.valueOf(code) : code + " " + status.getReasonPhrase();
-        AnsiColor color = code >= 500 ? AnsiColor.RED : code >= 400 ? AnsiColor.YELLOW : AnsiColor.GREEN;
-        return AnsiOutput.toString(color, text, AnsiColor.DEFAULT);
     }
 }

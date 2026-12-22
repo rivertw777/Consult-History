@@ -1,14 +1,20 @@
 package com.consulthistory.consultation.service;
 
+import com.consulthistory.common.dto.PageResponse;
 import com.consulthistory.common.exception.BusinessException;
 import com.consulthistory.consultation.domain.Consultation;
 import com.consulthistory.consultation.dto.ConsultationCreateRequest;
+import com.consulthistory.consultation.dto.ConsultationCursor;
 import com.consulthistory.consultation.dto.ConsultationDetailResponse;
+import com.consulthistory.consultation.dto.ConsultationListItemResponse;
+import com.consulthistory.consultation.dto.ConsultationSearchRequest;
 import com.consulthistory.consultation.exception.ConsultationExceptionCase;
 import com.consulthistory.consultation.mapper.ConsultationMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -24,5 +30,16 @@ public class ConsultationService {
         return consultationMapper.insert(consultation)
                 .map(ConsultationDetailResponse::from)
                 .orElseThrow(() -> new BusinessException(ConsultationExceptionCase.DUPLICATE_CONSULTATION));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ConsultationListItemResponse> search(ConsultationSearchRequest request) {
+        ConsultationCursor cursor = request.cursor() == null ? null : ConsultationCursor.decode(request.cursor());
+        List<Consultation> found = consultationMapper.search(cursor, request);
+        boolean hasNext = found.size() > request.size();
+        List<Consultation> page = hasNext ? found.subList(0, request.size()) : found;
+        return new PageResponse<>(
+                page.stream().map(ConsultationListItemResponse::from).toList(),
+                hasNext ? ConsultationCursor.from(page.getLast()).encode() : null);
     }
 }
