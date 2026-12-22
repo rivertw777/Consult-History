@@ -6,14 +6,14 @@ SELECT
     sample.type,
     sample.content,
     CASE
-        WHEN i > 90 AND i % 3 > 0 THEN 'RECEIVED'
-        WHEN i > 70 AND i % 3 = 0 THEN 'IN_PROGRESS'
+        WHEN i > 240 AND i % 5 < 2 THEN 'RECEIVED'
+        WHEN i > 240 AND i % 5 < 4 THEN 'IN_PROGRESS'
         ELSE 'COMPLETED'
     END,
     consulted_at,
     created_at,
     created_at
-FROM generate_series(1, 100) AS i
+FROM generate_series(1, 300) AS i
 JOIN (VALUES
     (0, 'INQUIRY', E'이번 달 요금이 평소보다 많이 청구되었다고 문의함.\n로밍 이용 내역을 확인해 상세 내역을 안내함.\n고객이 청구서를 다시 확인하기로 함.'),
     (1, 'COMPLAINT', E'통화 중 끊김이 자주 발생한다고 불만을 제기함.\n기지국 점검 일정을 확인한 뒤 다시 연락하기로 함.'),
@@ -25,9 +25,9 @@ JOIN (VALUES
 ) AS sample (no, type, content) ON sample.no = i % 7
 -- 네 건에 한 건은 늦게 등록해 상담 일시순과 등록 일시순이 다르게 나온다
 CROSS JOIN LATERAL (
-    SELECT date_trunc('minute', now()) - interval '40 minutes' - (100 - i) * interval '5 hours 17 minutes'
+    SELECT date_trunc('minute', now()) - interval '40 minutes' - (300 - i) * interval '1 hour 40 minutes'
 ) AS consulted (consulted_at)
 CROSS JOIN LATERAL (
-    SELECT consulted_at + interval '10 minutes' + (i % 4 = 1)::int * interval '10 hours'
+    SELECT consulted_at + interval '10 minutes' + (i % 4 = 1)::int * interval '5 hours'
 ) AS created (created_at)
 ORDER BY created_at;
