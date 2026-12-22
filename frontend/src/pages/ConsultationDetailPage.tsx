@@ -30,7 +30,9 @@ function ConsultationDetailContent({ id }: { id: number }) {
   const { data: consultation, error, isFetching, refetch } = useQuery(consultationDetailQuery(id))
   const updateConsultation = useUpdateConsultation(id)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const [isEditing, setIsEditing] = useState(false)
+  // 폼을 연 동안 다시 불러온 version을 보내면 다른 사람의 수정을 덮어쓴다
+  const [editingVersion, setEditingVersion] = useState<number | null>(null)
+  const isEditing = editingVersion !== null
 
   function goBackToList(event: MouseEvent) {
     const opensNewTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
@@ -46,10 +48,17 @@ function ConsultationDetailContent({ id }: { id: number }) {
     return error ? <ErrorMessage message={error.message} onRetry={() => void refetch()} isRetrying={isFetching} /> : <Loading />
   }
 
-  function changeMode(editing: boolean) {
-    setIsEditing(editing)
+  function changeMode(version: number | null) {
+    setEditingVersion(version)
     // 누른 버튼이 화면에서 사라져 포커스를 잃는다
     headingRef.current?.focus()
+  }
+
+  function cancelEditing() {
+    // 응답이 끊긴 저장은 서버에 반영됐을 수 있어 409가 아니어도 다시 조회한다
+    if (updateConsultation.isError) void refetch()
+    updateConsultation.reset()
+    changeMode(null)
   }
 
   return (
@@ -74,7 +83,7 @@ function ConsultationDetailContent({ id }: { id: number }) {
         <section
           aria-label="상담 상세"
           className={`border-line bg-surface rounded-2xl border p-6 ${
-            isEditing ? '' : 'flex flex-col xl:h-[calc(100dvh-7.75rem)] xl:min-h-144'
+            isEditing ? '' : 'flex flex-col xl:h-[calc(100dvh-9.25rem)] xl:min-h-144'
           }`}
         >
           <h1
@@ -84,20 +93,20 @@ function ConsultationDetailContent({ id }: { id: number }) {
           >
             {isEditing ? '상담 수정' : '상담 상세'}
           </h1>
-          {isEditing ? (
+          {editingVersion !== null ? (
             <ConsultationForm
               defaultValues={{ ...consultation, consultedAt: toDateTimeInput(consultation.consultedAt) }}
               onSubmit={async (request) => {
-                await updateConsultation.mutateAsync(request)
-                changeMode(false)
+                await updateConsultation.mutateAsync({ ...request, version: editingVersion })
+                changeMode(null)
               }}
-              onCancel={() => changeMode(false)}
+              onCancel={cancelEditing}
             />
           ) : (
             <>
               <ConsultationView consultation={consultation} />
               <div className="mt-5 flex justify-end">
-                <Button variant="primary" disabled={isFetching} onClick={() => changeMode(true)}>
+                <Button variant="primary" disabled={isFetching} onClick={() => changeMode(consultation.version)}>
                   <Pencil className="size-4" />
                   수정
                 </Button>

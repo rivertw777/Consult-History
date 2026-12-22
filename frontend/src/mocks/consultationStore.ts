@@ -35,6 +35,7 @@ export function resetStore() {
       status: STATUSES[index % STATUSES.length],
       createdAt,
       updatedAt: createdAt,
+      version: 0,
     }
   })
 }

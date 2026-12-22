@@ -29,6 +29,24 @@ describe('상담 등록 화면', () => {
     }
   })
 
+  it('달력에서 날짜와 시각을 모두 고르면 상담 일시에 적용한다', async () => {
+    const { user } = renderApp('/consultations/new')
+    // jsdom은 popover를 열지 못해 달력이 숨은 상태로 남는다
+    const pickerButton = (name: string | RegExp) => screen.getByRole('button', { name, hidden: true })
+
+    await user.click(pickerButton('이전 달'))
+    await user.click(pickerButton(/\d+년 \d+월 15일/))
+    const picked = pickerButton(/\d+년 \d+월 15일/)
+    expect(picked).toHaveAttribute('aria-pressed', 'true')
+    await user.selectOptions(screen.getByLabelText('시'), '09')
+    expect(pickerButton('적용')).toBeDisabled()
+    await user.selectOptions(screen.getByLabelText('분'), '05')
+    await user.click(pickerButton('적용'))
+
+    const [year, month] = picked.getAttribute('aria-label')!.match(/\d+/g)!
+    expect(screen.getByLabelText('상담 일시')).toHaveValue(`${year}-${month.padStart(2, '0')}-15T09:05`)
+  })
+
   it('두 번 눌러도 한 건만 등록하고 상세 화면으로 이동한다', async () => {
     const { router, user } = renderApp('/consultations/new')
     await fillForm(user)

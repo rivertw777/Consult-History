@@ -26,13 +26,16 @@ export type ConsultationRequest = {
   status: ConsultationStatus
 }
 
+export type ConsultationUpdateRequest = ConsultationRequest & { version: number }
+
 export type ConsultationDetail = ConsultationRequest & {
   id: number
   createdAt: string
   updatedAt: string
+  version: number
 }
 
-export type ConsultationListItem = Omit<ConsultationDetail, 'content'>
+export type ConsultationListItem = Omit<ConsultationDetail, 'content' | 'version'>
 
 export type ConsultationPage = {
   items: ConsultationListItem[]

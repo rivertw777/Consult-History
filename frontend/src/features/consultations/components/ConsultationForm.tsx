@@ -1,10 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm, type DefaultValues } from 'react-hook-form'
-import { Link } from 'react-router'
+import type { ReactNode } from 'react'
+import { useForm, useWatch, type DefaultValues } from 'react-hook-form'
 import { Button } from '@/components/Button'
+import { DateTimeInput } from '@/components/DateTimeInput'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Field } from '@/components/Field'
 import { ApiError } from '@/lib/apiClient'
+import { today } from '@/lib/dateTime'
 import { consultationSchema, type ConsultationFormInput } from '../consultationSchema'
 import { STATUS_LABELS, STATUSES, TYPE_LABELS, TYPES, type ConsultationRequest } from '../types'
 
@@ -12,18 +14,23 @@ type ConsultationFormProps = {
   defaultValues: DefaultValues<ConsultationFormInput>
   onSubmit: (request: ConsultationRequest) => Promise<unknown>
   onCancel: () => void
+  conflictAction?: ReactNode
 }
 
-export function ConsultationForm({ defaultValues, onSubmit, onCancel }: ConsultationFormProps) {
+export function ConsultationForm({ defaultValues, onSubmit, onCancel, conflictAction }: ConsultationFormProps) {
   const {
     register,
     handleSubmit,
     setError,
+    setValue,
+    control: formControl,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<ConsultationFormInput, unknown, ConsultationRequest>({
     resolver: zodResolver(consultationSchema),
     defaultValues,
   })
+
+  const consultedAt = useWatch({ control: formControl, name: 'consultedAt' })
 
   const submit = handleSubmit(async (request) => {
     // 수정 버튼을 더블클릭하면 두 번째 클릭이 저장 버튼에 떨어질 수 있다
@@ -83,8 +90,14 @@ export function ConsultationForm({ defaultValues, onSubmit, onCancel }: Consulta
         </Field>
         <Field label="상담 일시" error={errors.consultedAt?.message}>
           {(control) => (
-            // max가 없으면 Chrome에서 연도를 여섯 자리까지 입력받는다
-            <input type="datetime-local" max="9999-12-31T23:59" {...control} {...register('consultedAt')} />
+            <DateTimeInput
+              {...control}
+              {...register('consultedAt')}
+              pickedValue={consultedAt}
+              minDate="2000-01-01"
+              getMaxDate={today}
+              onPick={(value) => setValue('consultedAt', value, { shouldDirty: true, shouldValidate: true })}
+            />
           )}
         </Field>
       </div>
@@ -94,11 +107,7 @@ export function ConsultationForm({ defaultValues, onSubmit, onCancel }: Consulta
 
       {errors.root && (
         <ErrorMessage message={errors.root.message ?? ''}>
-          {errors.root.type === '409' && (
-            <Link to="/" className="text-danger font-medium underline">
-              목록으로 가기
-            </Link>
-          )}
+          {errors.root.type === '409' && conflictAction}
         </ErrorMessage>
       )}
 

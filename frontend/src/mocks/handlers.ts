@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw/http'
 import { delay } from 'msw/utils/delay'
-import type { ConsultationRequest, ConsultationType } from '@/features/consultations/types'
+import type { ConsultationRequest, ConsultationType, ConsultationUpdateRequest } from '@/features/consultations/types'
 import type { Summary } from '@/features/summary/types'
 import { findConsultation, isDuplicate, store } from './consultationStore'
 
@@ -12,7 +12,6 @@ export function problem(status: number, detail: string, errors?: { field: string
 }
 
 const notFound = () => problem(404, '상담을 찾을 수 없습니다.')
-const duplicate = () => problem(409, '이미 등록된 상담입니다. 목록에서 확인해 주세요.')
 
 const kstDate = (value: number | string) =>
   new Date(value).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
@@ -37,7 +36,7 @@ export const handlers = [
       .toSorted((a, b) => direction * (Date.parse(b[sortKey]) - Date.parse(a[sortKey]) || b.id - a.id))
     const end = start + Number(params.get('size') ?? 20)
     return HttpResponse.json({
-      items: matched.slice(start, end).map((item) => ({ ...item, content: undefined })),
+      items: matched.slice(start, end).map((item) => ({ ...item, content: undefined, version: undefined })),
       nextCursor: end < matched.length ? String(end) : null,
     })
   }),
@@ -59,10 +58,10 @@ export const handlers = [
   http.post('/api/consultations', async ({ request }) => {
     await delay()
     const body = (await request.json()) as ConsultationRequest
-    if (isDuplicate(body)) return duplicate()
+    if (isDuplicate(body)) return problem(409, '이미 등록된 상담입니다. 목록에서 확인해 주세요.')
     const now = new Date().toISOString()
     const id = Math.max(0, ...store.consultations.map((item) => item.id)) + 1
-    const created = { ...body, id, createdAt: now, updatedAt: now }
+    const created = { ...body, id, createdAt: now, updatedAt: now, version: 0 }
     store.consultations.push(created)
     return HttpResponse.json(created, { status: 201 })
   }),
@@ -76,10 +75,15 @@ export const handlers = [
   http.put('/api/consultations/:id', async ({ params, request }) => {
     await delay()
     const found = findConsultation(Number(params.id))
-    const body = (await request.json()) as ConsultationRequest
+    const body = (await request.json()) as ConsultationUpdateRequest
     if (!found) return notFound()
-    if (isDuplicate(body, found.id)) return duplicate()
-    Object.assign(found, body, { updatedAt: new Date().toISOString() })
+    if (body.version !== found.version) {
+      return problem(409, '그사이 수정된 상담입니다. 최신 내용을 확인한 뒤 다시 수정해 주세요.')
+    }
+    if (isDuplicate(body, found.id)) {
+      return problem(409, '고객명, 연락처, 상담 유형, 상담 일시가 모두 같은 상담이 이미 있습니다.')
+    }
+    Object.assign(found, body, { updatedAt: new Date().toISOString(), version: found.version + 1 })
     return HttpResponse.json(found)
   }),
 
