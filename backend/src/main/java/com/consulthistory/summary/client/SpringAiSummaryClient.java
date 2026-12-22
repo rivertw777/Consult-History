@@ -31,11 +31,15 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Component
 @ConditionalOnProperty(name = "summary.client", havingValue = "anthropic")
 class SpringAiSummaryClient implements SummaryClient {
+
+    private static final Pattern CONSULTATION_TAG =
+            Pattern.compile("<\\s*/?\\s*consultation[^>]*>", Pattern.CASE_INSENSITIVE);
 
     private final BeanOutputConverter<Output> converter = new BeanOutputConverter<>(Output.class);
     private final ChatClient chatClient;
@@ -63,7 +67,7 @@ class SpringAiSummaryClient implements SummaryClient {
         try {
             // entity()는 종료 사유를 확인하기 전에 답을 변환한다
             ChatResponse response = chatClient.prompt()
-                    .user("<consultation>\n" + content + "\n</consultation>")
+                    .user("<consultation>\n" + neutralizeTags(content) + "\n</consultation>")
                     .call()
                     .chatResponse();
             return toResult(response, (System.nanoTime() - start) / 1_000_000);
@@ -77,6 +81,11 @@ class SpringAiSummaryClient implements SummaryClient {
             log.warn("LLM request failed without a response", e);
             throw new SummaryFailedException(SummaryFailureReason.CONNECTION);
         }
+    }
+
+    // 상담 내용이 태그를 닫으면 뒤에 적은 글을 LLM이 지시로 읽을 수 있다
+    private static String neutralizeTags(String content) {
+        return CONSULTATION_TAG.matcher(content).replaceAll("[consultation]");
     }
 
     private static SummaryFailedException toFailure(AnthropicServiceException e) {

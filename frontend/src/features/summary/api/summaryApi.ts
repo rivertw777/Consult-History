@@ -31,16 +31,29 @@ export function summaryJobQuery(consultationId: number) {
     queryFn: async ({ client, signal }) => {
       const job = await requestOrNull<SummaryJob>(`/consultations/${consultationId}/summary-job`, signal)
       const previous = client.getQueryData<SummaryJob | null>(queryKey)
-      const isNewlySucceeded =
-        job?.status === 'SUCCEEDED' &&
-        previous !== undefined &&
-        (previous?.id !== job.id || previous.status !== 'SUCCEEDED')
-      // 새 요약을 받은 뒤에 작업을 끝내야 이전 요약이 완료된 결과처럼 보이지 않는다
-      if (isNewlySucceeded) await refetchSummary(client, consultationId)
+      if (job?.status === 'SUCCEEDED') {
+        const needsRefetch =
+          previous === undefined
+            ? await isSummaryOlderThan(client, job)
+            : previous?.id !== job.id || previous.status !== 'SUCCEEDED'
+        // 새 요약을 받은 뒤에 작업을 끝내야 이전 요약이 완료된 결과처럼 보이지 않는다
+        if (needsRefetch) await refetchSummary(client, consultationId)
+      }
       return job
     },
     refetchInterval: ({ state }) => (isActive(state.data) ? POLL_INTERVAL : false),
   })
+}
+
+// 화면을 열 때 작업이 끝나기 전의 요약을 먼저 받았을 수 있다
+async function isSummaryOlderThan(client: QueryClient, job: SummaryJob) {
+  try {
+    const summary = await client.ensureQueryData(summaryQuery(job.consultationId))
+    return summary === null || Date.parse(summary.createdAt) < Date.parse(job.createdAt)
+  } catch {
+    // 요약 조회의 오류와 다시 시도 버튼은 요약 영역이 따로 보여준다
+    return false
+  }
 }
 
 async function refetchSummary(client: QueryClient, consultationId: number) {

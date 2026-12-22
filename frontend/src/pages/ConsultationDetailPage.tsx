@@ -58,7 +58,10 @@ function ConsultationDetailContent({ id }: { id: number }) {
 
   function cancelEditing() {
     // 응답이 끊긴 저장은 서버에 반영됐을 수 있어 409가 아니어도 다시 조회한다
-    if (updateConsultation.isError) void refetch()
+    if (updateConsultation.isError) {
+      void refetch()
+      void queryClient.invalidateQueries({ queryKey: summaryQuery(id).queryKey })
+    }
     updateConsultation.reset()
     changeMode(null)
   }

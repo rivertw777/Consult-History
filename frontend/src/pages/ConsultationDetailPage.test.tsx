@@ -327,6 +327,21 @@ describe('AI 요약', () => {
     await waitFor(() => expect(screen.queryByText(NOTICE)).not.toBeInTheDocument())
   })
 
+  it('다른 사람이 상담 내용을 고쳐 저장이 거부되면, 취소할 때 내용이 바뀌었다고 알린다', async () => {
+    const { user } = renderApp(PATH)
+    await user.click(await within(await panel()).findByRole('button', { name: 'AI 요약' }))
+    await screen.findByRole('button', { name: '다시 요약' })
+
+    await user.click(button('수정'))
+    Object.assign(findConsultation(45)!, { content: '다른 상담사가 고침', version: 1 })
+    await user.type(screen.getByLabelText('고객명'), '님')
+    await user.click(button('저장'))
+    await screen.findByRole('alert')
+    await user.click(button('취소'))
+
+    expect(await screen.findByText(/상담 내용이 바뀌었습니다/)).toBeVisible()
+  })
+
   it('요약한 뒤 처리 상태만 고치면 상담 내용이 바뀌었다고 알리지 않는다', async () => {
     const { user } = renderApp(PATH)
     await user.click(await within(await panel()).findByRole('button', { name: 'AI 요약' }))
@@ -439,6 +454,36 @@ describe('AI 요약', () => {
     await user.click(retry)
 
     await waitFor(() => expect(retry).not.toBeInTheDocument())
+  })
+
+  it('화면을 여는 사이에 작업이 끝나 이전 요약을 받았으면 새 요약을 다시 조회한다', async () => {
+    let calls = 0
+    server.use(
+      http.get('/api/consultations/45/summary', () => {
+        calls += 1
+        return calls > 1 ? HttpResponse.json(SUMMARY) : problem(404, '아직 요약이 없습니다.')
+      }),
+    )
+    respondJob(job('SUCCEEDED'))
+    renderApp(PATH)
+
+    expect(await screen.findByText('새 요약')).toBeVisible()
+  })
+
+  it('이미 끝난 작업의 요약을 받았으면 다시 조회하지 않는다', async () => {
+    let calls = 0
+    server.use(
+      http.get('/api/consultations/45/summary', () => {
+        calls += 1
+        return HttpResponse.json(SUMMARY)
+      }),
+    )
+    respondJob(job('SUCCEEDED', '2026-12-01T01:29:00Z'))
+    renderApp(PATH)
+
+    expect(await screen.findByText('새 요약')).toBeVisible()
+    await act(() => delay(100))
+    expect(calls).toBe(1)
   })
 
   it('먼저 시작한 요약 조회가 늦게 끝나도 새 요약을 유지한다', async () => {
