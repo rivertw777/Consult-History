@@ -16,7 +16,7 @@ file under test.
 | `features/*/components/*` | none; covered by the page | — |
 | `features/*/<entity>Schema.ts`, `lib/*` | Plain Vitest | None |
 
-Page tests carry the acceptance criteria and screen edge cases of the spec.
+Page tests carry the checklist and screen edge cases of the spec.
 
 ## Rules
 

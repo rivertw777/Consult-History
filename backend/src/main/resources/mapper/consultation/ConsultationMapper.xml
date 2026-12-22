@@ -73,4 +73,23 @@
         LIMIT #{request.size} + 1
     </select>
 
+    <!-- CURRENT_DATE는 DB 세션 타임존을 따라 서버 설정이 바뀌면 오늘의 기준도 바뀐다 -->
+    <sql id="todayStart">date_trunc('day', now(), 'Asia/Seoul')</sql>
+
+    <!-- 세션 타임존에 서머타임이 있으면 interval '1 day'가 24시간이 아닐 수 있다 -->
+    <select id="countByType" resultType="com.consulthistory.consultation.dto.ConsultationTypeCount">
+        SELECT type,
+               count(*) AS count,
+               count(*) FILTER (
+                   WHERE created_at &gt;= <include refid="todayStart"/>
+                     AND created_at &lt; <include refid="todayStart"/> + interval '24 hours'
+               ) AS today_count
+        FROM consultation
+        <if test="period.daysBeforeToday != null">
+            WHERE created_at &gt;= <include refid="todayStart"/> - #{period.daysBeforeToday} * interval '24 hours'
+              AND created_at &lt; <include refid="todayStart"/> + interval '24 hours'
+        </if>
+        GROUP BY type
+    </select>
+
 </mapper>

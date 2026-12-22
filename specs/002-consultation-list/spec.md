@@ -26,7 +26,7 @@
   - [2-2. 제약](#2-2-제약)
   - [2-3. 알려진 한계](#2-3-알려진-한계)
 - [3. Correctness](#3-correctness)
-  - [3-1. 수용 기준](#3-1-수용-기준)
+  - [3-1. 체크리스트](#3-1-체크리스트)
   - [3-2. 엣지 케이스](#3-2-엣지-케이스)
 
 ---
@@ -272,7 +272,6 @@ CREATE INDEX idx_consultation_status_created_at ON consultation (status, created
 ## 2-2. 제약
 
 - 필터와 페이징은 API에서 처리한다. 전체 목록을 받아 화면에서 거르지 않는다.
-- 상담 일시·등록 일시 외의 정렬, 기간 필터, 상담 내용 검색은 범위에서 제외한다.
 
 ## 2-3. 알려진 한계
 
@@ -284,7 +283,7 @@ CREATE INDEX idx_consultation_status_created_at ON consultation (status, created
 
 # 3. Correctness
 
-## 3-1. 수용 기준
+## 3-1. 체크리스트
 
 ### API
 
@@ -297,7 +296,7 @@ CREATE INDEX idx_consultation_status_created_at ON consultation (status, created
 - [x] 목록 항목에 `content`가 없음
 - [x] 접수 상담이 몇 건만 남아도 상태 인덱스로 조회([perf-test/003-filter.md](perf-test/003-filter.md)로 확인)
 - [x] 드문 이름은 글자 수와 상관없이 `pg_bigm` 인덱스로 검색([perf-test/002-customer-name-search.md](perf-test/002-customer-name-search.md)로 확인)
-- [x] 위 기준과 API 엣지 케이스에 대한 테스트 작성, `make test-backend` 통과
+- [x] 위 항목과 API 엣지 케이스에 대한 테스트 작성, `make test-backend` 통과
 
 ### 화면
 
@@ -307,7 +306,7 @@ CREATE INDEX idx_consultation_status_created_at ON consultation (status, created
 - [x] 페이지 크기를 바꾸면 고른 건수만큼 표시되고, 필터를 유지한 채 첫 페이지로 이동
 - [x] 상담 일시나 등록 일시의 화살표 버튼을 누르면 그 일시의 최신순, 다시 누르면 오래된 순으로 첫 페이지부터 표시
 - [x] 상세 화면에서 뒤로 가거나 새로고침해도 필터, 검색어, 정렬, 페이지 유지
-- [x] 위 기준과 화면 엣지 케이스를 브라우저에서 확인
+- [x] 위 항목과 화면 엣지 케이스를 브라우저에서 확인
 
 ## 3-2. 엣지 케이스
 

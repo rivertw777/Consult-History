@@ -7,6 +7,8 @@ import com.consulthistory.consultation.domain.ConsultationType;
 import com.consulthistory.consultation.dto.ConsultationCursor;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
 import com.consulthistory.consultation.dto.ConsultationSort;
+import com.consulthistory.consultation.dto.ConsultationStatsPeriod;
+import com.consulthistory.consultation.dto.ConsultationTypeCount;
 import com.consulthistory.consultation.dto.ConsultationUpdateRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +25,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Callable;
@@ -381,6 +385,91 @@ class ConsultationMapperTest {
                                           ConsultationStatus status, String customerName) {
             return consultationMapper.search(
                     cursor, new ConsultationSearchRequest(null, size, type, status, customerName, null));
+        }
+    }
+
+    @Nested
+    @MybatisTest
+    @DisplayName("유형별 건수 집계")
+    class CountByType {
+
+        private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
+        private final OffsetDateTime todayStart = LocalDate.now(SEOUL).atStartOfDay(SEOUL).toOffsetDateTime();
+
+        @Test
+        @DisplayName("전체 기간의 건수는 등록한 날과 상관없이, 오늘 건수는 상담 일시가 아닌 등록 일시로 센다")
+        void countsTotalAndToday() {
+            // given
+            insert("가", "INQUIRY", todayStart.minusDays(1), todayStart.plusHours(1));
+            insert("나", "INQUIRY", todayStart.minusDays(1), todayStart.minusDays(1));
+            insert("다", "COMPLAINT", todayStart, todayStart.minusDays(30));
+
+            // when
+            List<ConsultationTypeCount> result = consultationMapper.countByType(ConsultationStatsPeriod.ALL);
+
+            // then
+            assertThat(result).containsExactlyInAnyOrder(
+                    new ConsultationTypeCount(ConsultationType.INQUIRY, 2, 1),
+                    new ConsultationTypeCount(ConsultationType.COMPLAINT, 1, 0));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"Asia/Seoul", "UTC", "America/Los_Angeles"})
+        @DisplayName("DB 세션 타임존과 상관없이 한국 시간 0시부터 다음 날 0시 전까지를 오늘로 센다")
+        void countsTodayInSeoulTime(String sessionTimeZone) {
+            // given
+            insert("가", "INQUIRY", todayStart, todayStart.minusSeconds(1));
+            insert("나", "COMPLAINT", todayStart, todayStart);
+            insert("다", "REQUEST", todayStart, todayStart.plusDays(1).minusSeconds(1));
+            insert("라", "ETC", todayStart, todayStart.plusDays(1));
+            jdbcTemplate.execute("SET LOCAL TIME ZONE '" + sessionTimeZone + "'");
+
+            // when
+            List<ConsultationTypeCount> result = consultationMapper.countByType(ConsultationStatsPeriod.ALL);
+
+            // then
+            assertThat(result).containsExactlyInAnyOrder(
+                    new ConsultationTypeCount(ConsultationType.INQUIRY, 1, 0),
+                    new ConsultationTypeCount(ConsultationType.COMPLAINT, 1, 1),
+                    new ConsultationTypeCount(ConsultationType.REQUEST, 1, 1),
+                    new ConsultationTypeCount(ConsultationType.ETC, 1, 0));
+        }
+
+        @Test
+        @DisplayName("상담이 없으면 빈 결과를 돌려준다")
+        void returnsEmptyWithoutConsultations() {
+            // when
+            List<ConsultationTypeCount> result = consultationMapper.countByType(ConsultationStatsPeriod.ALL);
+
+            // then
+            assertThat(result).isEmpty();
+        }
+
+        @ParameterizedTest
+        @CsvSource({"TODAY, 0", "LAST_7_DAYS, 6", "LAST_30_DAYS, 29", "LAST_365_DAYS, 364"})
+        @DisplayName("기간의 첫날 0시(한국 시간)부터 세고, 오늘 건수는 기간과 상관없이 센다")
+        void countsFromFirstDayOfPeriod(ConsultationStatsPeriod period, int daysBeforeToday) {
+            // given
+            OffsetDateTime periodStart = todayStart.minusDays(daysBeforeToday);
+            insert("가", "INQUIRY", todayStart, todayStart);
+            insert("나", "COMPLAINT", todayStart, periodStart);
+            insert("다", "REQUEST", todayStart, periodStart.minusSeconds(1));
+            jdbcTemplate.execute("SET LOCAL TIME ZONE 'America/Los_Angeles'");
+
+            // when
+            List<ConsultationTypeCount> result = consultationMapper.countByType(period);
+
+            // then
+            assertThat(result).containsExactlyInAnyOrder(
+                    new ConsultationTypeCount(ConsultationType.INQUIRY, 1, 1),
+                    new ConsultationTypeCount(ConsultationType.COMPLAINT, 1, daysBeforeToday == 0 ? 1 : 0));
+        }
+
+        private void insert(String name, String type, OffsetDateTime consultedAt, OffsetDateTime createdAt) {
+            Long id = consultationMapper.insert(consultation(name, "01012345678", type, consultedAt.toString()))
+                    .orElseThrow().getId();
+            jdbcTemplate.update("UPDATE consultation SET created_at = ? WHERE id = ?", createdAt, id);
         }
     }
 
