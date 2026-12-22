@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw/http'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { store } from '@/mocks/consultationStore'
 import { problem } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
@@ -37,6 +37,8 @@ describe('통계 화면', () => {
     store.consultations[1].createdAt = new Date(Date.now() - 3 * DAY).toISOString()
   })
 
+  afterEach(() => void vi.useRealTimers())
+
   it('메뉴로 들어오면 오늘 등록된 건수와 오늘의 유형별 건수를 표시한다', async () => {
     const { user } = renderApp('/')
 
@@ -60,6 +62,36 @@ describe('통계 화면', () => {
     await user.selectOptions(periodSelect(), '전체')
     await expectTypeCounts(12, 11, 11, 11)
     expect(within(todayArea()).getByText('1')).toBeVisible()
+  })
+
+  it('기간을 바꾸면 그사이 등록된 상담도 오늘 등록 건수에 더한다', async () => {
+    const { user } = renderApp('/stats')
+    await expectTypeCounts(1, 0, 0, 0)
+    store.consultations[2].createdAt = new Date().toISOString()
+
+    await user.selectOptions(periodSelect(), '최근 7일')
+
+    expect(await within(todayArea()).findByText('2')).toBeVisible()
+    await expectTypeCounts(1, 1, 1, 0)
+  })
+
+  it('자정이 지나도 다시 조회하기 전까지 건수를 조회한 날짜를 표시한다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T23:50:00+09:00') })
+    store.consultations[0].createdAt = '2026-12-23T10:00:00+09:00'
+    const { user } = renderApp('/stats')
+    expect(await within(todayArea()).findByText('2026.12.23 기준')).toBeVisible()
+    server.use(http.get('/api/consultations/stats', fail))
+
+    vi.setSystemTime(new Date('2026-12-24T00:10:00+09:00'))
+    await user.selectOptions(periodSelect(), '최근 7일')
+
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(within(todayArea()).getByText('2026.12.23 기준')).toBeVisible()
+
+    server.resetHandlers()
+    await user.selectOptions(periodSelect(), '전체')
+    expect(await within(todayArea()).findByText('2026.12.24 기준')).toBeVisible()
+    expect(within(todayArea()).getByText('0')).toBeVisible()
   })
 
   it('상담이 등록된 뒤 다시 들어오면 늘어난 건수를 표시한다', async () => {
@@ -110,7 +142,7 @@ describe('통계 화면', () => {
   it('기간을 바꾸다 실패하면 이전 기간의 건수를 숨기고 다시 시도할 수 있다', async () => {
     const { user } = renderApp('/stats')
     await expectTypeCounts(1, 0, 0, 0)
-    server.use(http.get('/api/consultations/stats', fail, { once: true }))
+    server.use(http.get('/api/consultations/stats', fail))
 
     await user.selectOptions(periodSelect(), '최근 7일')
 
@@ -118,7 +150,9 @@ describe('통계 화면', () => {
     expect(within(typeArea()).queryByRole('table')).not.toBeInTheDocument()
     expect(within(todayArea()).getByText('1')).toBeVisible()
 
+    server.resetHandlers()
     await user.click(screen.getByRole('button', { name: '다시 시도' }))
     await expectTypeCounts(1, 1, 0, 0)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

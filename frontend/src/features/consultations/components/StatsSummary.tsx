@@ -3,7 +3,7 @@ import { CalendarCheck, ChartColumn, type LucideIcon } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Loading } from '@/components/Loading'
-import { today as todayDate } from '@/lib/dateTime'
+import { formatDateTime } from '@/lib/dateTime'
 import { consultationStatsQuery } from '../api/consultationApi'
 import {
   STATS_PERIOD_LABELS,
@@ -23,13 +23,25 @@ export function StatsSummary() {
   // 고른 기간의 응답만 쓰면 기간을 바꾸다 실패할 때 오늘 건수까지 사라진다
   const today = useQuery(consultationStatsQuery('TODAY'))
   const selected = useQuery(consultationStatsQuery(period))
-  const { error, isFetching, refetch } = selected.error ? selected : today
+  const failed = [selected, today].filter((query) => query.error)
+  const error = failed[0]?.error
+
+  function changePeriod(next: StatsPeriod) {
+    setPeriod(next)
+    // 함께 조회하지 않으면 그사이 등록된 상담이 유형별 건수에만 더해진다
+    void today.refetch()
+  }
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col justify-center lg:min-h-[calc(100dvh-9.75rem)] lg:pb-28">
       {error && (
         <div className="mb-4">
-          <ErrorMessage message={error.message} onRetry={() => void refetch()} isRetrying={isFetching} />
+          <ErrorMessage
+            message={error.message}
+            // 기간이 오늘이면 둘이 같은 조회라 요청을 한 번만 보낸다
+            onRetry={() => failed.forEach((query) => void query.refetch({ cancelRefetch: false }))}
+            isRetrying={failed.some((query) => query.isFetching)}
+          />
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
@@ -37,10 +49,14 @@ export function StatsSummary() {
           {today.data ? (
             <div className="from-accent-soft to-surface flex flex-1 flex-col items-center justify-center gap-3 bg-linear-to-b py-8 tabular-nums">
               <p className="text-accent flex items-baseline gap-1">
-                <span className="text-7xl font-bold tracking-tight lg:text-8xl">{formatCount(today.data.todayCount)}</span>
+                <span
+                  className={`font-bold tracking-tight ${today.data.todayCount < 1000 ? 'text-7xl lg:text-8xl' : 'text-6xl'}`}
+                >
+                  {formatCount(today.data.todayCount)}
+                </span>
                 <span className="text-xl font-semibold">건</span>
               </p>
-              <p className="text-ink-muted">{todayDate().replaceAll('-', '.')} 기준</p>
+              <p className="text-ink-muted">{formatDateTime(new Date(today.dataUpdatedAt).toISOString()).slice(0, 10)} 기준</p>
             </div>
           ) : (
             !today.error && <PanelLoading />
@@ -54,7 +70,7 @@ export function StatsSummary() {
             <select
               aria-label="기간"
               value={period}
-              onChange={(event) => setPeriod(event.target.value as StatsPeriod)}
+              onChange={(event) => changePeriod(event.target.value as StatsPeriod)}
               className="border-control bg-surface h-9 w-30 rounded-full border px-4"
             >
               {STATS_PERIODS.map((value) => (
@@ -141,7 +157,7 @@ function Panel({ title, Icon, action, children }: PanelProps) {
       aria-labelledby={headingId}
       className="border-line bg-surface flex min-h-48 flex-col overflow-hidden rounded-2xl border"
     >
-      <div className="border-line flex h-16 shrink-0 lg:h-18 items-center justify-between gap-3 border-b px-5">
+      <div className="border-line flex h-16 shrink-0 items-center justify-between gap-3 border-b px-5 lg:h-18">
         <div className="flex items-center gap-2.5">
           <span className="bg-accent-soft text-accent grid size-8 place-items-center rounded-lg">
             <Icon className="size-4.5" />
