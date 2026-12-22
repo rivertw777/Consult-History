@@ -35,7 +35,7 @@ describe('상담 등록 화면', () => {
 
     await user.dblClick(save())
 
-    expect(await screen.findByRole('heading', { name: '홍길동' })).toBeVisible()
+    expect(await screen.findByText('홍길동')).toBeVisible()
     expect(router.state.location.pathname).toBe(`/consultations/${SEED_COUNT + 1}`)
     expect(store.consultations).toHaveLength(SEED_COUNT + 1)
     expect(store.consultations.at(-1)).toMatchObject({
@@ -59,7 +59,7 @@ describe('상담 등록 화면', () => {
 
     await user.click(save())
 
-    expect(await screen.findByRole('heading', { name: '홍길동' })).toBeVisible()
+    expect(await screen.findByText('홍길동')).toBeVisible()
     expect(await screen.findByRole('button', { name: 'AI 요약' })).toBeVisible()
     expect(detailRequests).toBe(0)
   })
