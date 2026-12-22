@@ -62,4 +62,4 @@ Examples:
 - Title: same format as the commit message (it becomes the squash commit title)
 - Link the issue in the body with `Closes #<issue-number>`
 - One PR = one purpose
-- Squash merge after CI (`make test-backend`) passes
+- Squash merge after CI (`make test-backend`, `make test-frontend`) passes

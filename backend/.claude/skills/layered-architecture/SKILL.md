@@ -42,7 +42,7 @@ common/                                   cross-domain only; no controller/servi
   config/<Concern>Config.java              package-private @Configuration
   exception/ExceptionCase, BusinessException, GlobalExceptionHandler (package-private)
   dto/PageResponse.java
-  logging/                                 request / service / SQL logs; never customer data
+  logging/                                 request / service / SQL logs
 resources/mapper/<domain>/<Entity>Mapper.xml
 ```
 

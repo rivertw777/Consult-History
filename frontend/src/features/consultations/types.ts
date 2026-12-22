@@ -1,0 +1,51 @@
+export const TYPE_LABELS = {
+  INQUIRY: '문의',
+  COMPLAINT: '불만',
+  REQUEST: '요청',
+  ETC: '기타',
+} as const
+
+export const STATUS_LABELS = {
+  RECEIVED: '접수',
+  IN_PROGRESS: '처리중',
+  COMPLETED: '완료',
+} as const
+
+export type ConsultationType = keyof typeof TYPE_LABELS
+export type ConsultationStatus = keyof typeof STATUS_LABELS
+
+export const TYPES = Object.keys(TYPE_LABELS) as ConsultationType[]
+export const STATUSES = Object.keys(STATUS_LABELS) as ConsultationStatus[]
+
+export type ConsultationRequest = {
+  customerName: string
+  customerPhone: string
+  type: ConsultationType
+  content: string
+  consultedAt: string
+  status: ConsultationStatus
+}
+
+export type ConsultationDetail = ConsultationRequest & {
+  id: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type ConsultationListItem = Omit<ConsultationDetail, 'content'>
+
+export type ConsultationPage = {
+  items: ConsultationListItem[]
+  nextCursor: string | null
+}
+
+export type ConsultationFilter = {
+  type?: ConsultationType
+  status?: ConsultationStatus
+  customerName?: string
+}
+
+export type ConsultationStats = {
+  todayCount: number
+  typeCounts: Record<ConsultationType, number>
+}
