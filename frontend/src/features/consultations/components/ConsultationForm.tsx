@@ -101,7 +101,7 @@ export function ConsultationForm({ defaultValues, onSubmit, onCancel }: Consulta
       )}
 
       <div className="flex justify-end gap-2">
-        <Button onClick={onCancel}>취소</Button>
+        <Button disabled={isSubmitting} onClick={onCancel}>취소</Button>
         <Button type="submit" variant="primary" disabled={isSubmitting}>
           {isSubmitting ? '저장 중' : '저장'}
         </Button>

@@ -1,6 +1,7 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw/http'
+import { delay } from 'msw/utils/delay'
 import { describe, expect, it } from 'vitest'
 import { SEED_COUNT, store } from '@/mocks/consultationStore'
 import { problem } from '@/mocks/handlers'
@@ -125,6 +126,24 @@ describe('상담 등록 화면', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(screen.getByLabelText('연락처')).toHaveValue('010-9999-8888')
     expect(save()).toBeEnabled()
+  })
+
+  it('저장하는 동안 취소할 수 없고, 메뉴로 떠나면 저장이 끝나도 그 화면에 머문다', async () => {
+    server.use(
+      http.post('/api/consultations', async () => {
+        await delay(150)
+        return HttpResponse.json({ ...store.consultations[0], id: 99 }, { status: 201 })
+      }),
+    )
+    const { router, user } = renderApp('/consultations/new')
+    await fillForm(user)
+
+    await user.click(save())
+    expect(screen.getByRole('button', { name: '취소' })).toBeDisabled()
+    await user.click(screen.getByRole('link', { name: '통계' }))
+    await act(() => delay(300))
+
+    expect(router.state.location.pathname).toBe('/stats')
   })
 
   it('취소하면 목록으로 돌아간다', async () => {

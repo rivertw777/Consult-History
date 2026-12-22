@@ -15,10 +15,14 @@ export function ConsultationCreatePage() {
   const navigate = useNavigate()
   const createConsultation = useCreateConsultation()
 
-  async function create(request: ConsultationRequest) {
-    const created = await createConsultation.mutateAsync(request)
-    // 상세에서 뒤로 갔을 때 비어 있는 등록 화면이 다시 나오지 않게 한다
-    await navigate(`/consultations/${created.id}`, { replace: true })
+  function create(request: ConsultationRequest) {
+    return createConsultation.mutateAsync(request, {
+      // await 뒤에서 이동하면 저장 중에 다른 화면으로 떠난 사용자도 상세로 끌려온다
+      onSuccess: (created) => {
+        // 상세에서 뒤로 갔을 때 비어 있는 등록 화면이 다시 나오지 않게 한다
+        void navigate(`/consultations/${created.id}`, { replace: true })
+      },
+    })
   }
 
   return (

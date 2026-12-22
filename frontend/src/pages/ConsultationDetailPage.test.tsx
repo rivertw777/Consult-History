@@ -82,6 +82,17 @@ describe('상담 상세 화면', () => {
     expect(screen.getByLabelText('고객명')).toHaveValue('김민수')
   })
 
+  it('저장하는 동안에는 취소할 수 없다', async () => {
+    const { user } = renderApp(PATH)
+    await detail()
+
+    await user.click(button('수정'))
+    await user.click(button('저장'))
+
+    expect(button('취소')).toBeDisabled()
+    expect(await screen.findByRole('heading', { name: '김민수' })).toBeVisible()
+  })
+
   it('수정을 시작하거나 끝내면 포커스를 제목으로 옮긴다', async () => {
     const { user } = renderApp(PATH)
     await detail()
@@ -165,6 +176,14 @@ describe('이미 본 상담을 다시 열 때', () => {
 
 describe('AI 요약', () => {
   const panel = () => screen.findByRole('region', { name: 'AI 요약' })
+  const SUMMARY = {
+    consultationId: 45,
+    summary: '새 요약',
+    category: 'BILLING',
+    sentiment: 'NEUTRAL',
+    model: 'mock',
+    createdAt: '2026-12-01T01:30:00Z',
+  }
 
   it('버튼을 누르면 요약하고 결과를 표시한다', async () => {
     Object.assign(findConsultation(45)!, { content: '요금 문의\n내역 안내', type: 'COMPLAINT' })
@@ -191,6 +210,44 @@ describe('AI 요약', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('AI 요약에 실패했습니다.')
     expect(await panel()).toHaveTextContent('카테고리')
     expect(button('다시 요약')).toBeEnabled()
+  })
+
+  it('요약하는 중에 나갔다 돌아와도 다시 요청할 수 없고, 끝나면 결과를 표시한다', async () => {
+    server.use(
+      http.post('/api/consultations/45/summary', async () => {
+        await delay(300)
+        return HttpResponse.json(SUMMARY)
+      }),
+    )
+    const { router, user } = renderApp(PATH)
+    await user.click(await within(await panel()).findByRole('button', { name: 'AI 요약' }))
+
+    await act(() => router.navigate('/'))
+    await act(() => router.navigate(PATH))
+
+    expect(await within(await panel()).findByRole('button', { name: 'AI 요약' })).toBeDisabled()
+    expect(await panel()).toHaveTextContent('요약하는 중')
+    expect(await screen.findByText('새 요약')).toBeVisible()
+  })
+
+  it('먼저 시작한 조회가 늦게 끝나도 새 요약을 유지한다', async () => {
+    const { router, user } = renderApp(PATH)
+    await within(await panel()).findByRole('button', { name: 'AI 요약' })
+    await act(() => router.navigate('/'))
+    server.use(
+      http.get('/api/consultations/45/summary', async () => {
+        await delay(200)
+        return problem(404, '아직 요약이 없습니다.')
+      }),
+      http.post('/api/consultations/45/summary', () => HttpResponse.json(SUMMARY)),
+    )
+    await act(() => router.navigate(PATH))
+
+    await user.click(await within(await panel()).findByRole('button', { name: 'AI 요약' }))
+    expect(await screen.findByText('새 요약')).toBeVisible()
+    await act(() => delay(300))
+
+    expect(screen.getByText('새 요약')).toBeVisible()
   })
 
   it('요약 조회만 실패하면 상담 상세는 정상 표시한다', async () => {

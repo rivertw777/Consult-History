@@ -4,12 +4,13 @@ import { Button } from '@/components/Button'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Loading } from '@/components/Loading'
 import { formatDateTime } from '@/lib/dateTime'
-import { summaryQuery, useCreateSummary } from '../api/summaryApi'
+import { summaryQuery, useCreateSummary, useIsSummarizing } from '../api/summaryApi'
 import { CATEGORY_LABELS, SENTIMENT_LABELS, type Summary } from '../types'
 
 export function SummaryPanel({ consultationId }: { consultationId: number }) {
   const { data: summary, error, isFetching, refetch } = useQuery(summaryQuery(consultationId))
   const createSummary = useCreateSummary(consultationId)
+  const isSummarizing = useIsSummarizing(consultationId)
 
   return (
     <section aria-label="AI 요약" className="border-line bg-surface rounded-2xl border p-5">
@@ -34,10 +35,10 @@ export function SummaryPanel({ consultationId }: { consultationId: number }) {
             </p>
           )}
           <div className="mt-5 space-y-3">
-            <Button variant="soft" disabled={createSummary.isPending} onClick={() => createSummary.mutate()}>
+            <Button variant="soft" disabled={isSummarizing} onClick={() => createSummary.mutate()}>
               {summary ? '다시 요약' : 'AI 요약'}
             </Button>
-            {createSummary.isPending && <Loading label="요약하는 중" />}
+            {isSummarizing && <Loading label="요약하는 중" />}
             {createSummary.error && <ErrorMessage message={createSummary.error.message} />}
           </div>
         </>
