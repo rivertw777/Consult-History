@@ -1,6 +1,11 @@
 import { http, HttpResponse } from 'msw/http'
 import { delay } from 'msw/utils/delay'
-import type { ConsultationRequest, ConsultationType, ConsultationUpdateRequest } from '@/features/consultations/types'
+import type {
+  ConsultationRequest,
+  ConsultationType,
+  ConsultationUpdateRequest,
+  StatsPeriod,
+} from '@/features/consultations/types'
 import type { Summary } from '@/features/summary/types'
 import { findConsultation, isDuplicate, store } from './consultationStore'
 
@@ -13,8 +18,16 @@ export function problem(status: number, detail: string, errors?: { field: string
 
 const notFound = () => problem(404, '상담을 찾을 수 없습니다.')
 
-const kstDate = (value: number | string) =>
-  new Date(value).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
+const HOUR = 3_600_000
+const kstDay = (time: number) => Math.floor((time + 9 * HOUR) / (24 * HOUR))
+
+const PERIOD_DAYS: Record<StatsPeriod, number> = {
+  TODAY: 1,
+  LAST_7_DAYS: 7,
+  LAST_30_DAYS: 30,
+  LAST_365_DAYS: 365,
+  ALL: Infinity,
+}
 
 export const handlers = [
   http.get('/api/consultations', async ({ request }) => {
@@ -41,11 +54,20 @@ export const handlers = [
     })
   }),
 
-  http.get('/api/consultations/stats', async () => {
+  http.get('/api/consultations/stats', async ({ request }) => {
     await delay()
-    const count = (type: ConsultationType) => store.consultations.filter((item) => item.type === type).length
+    const period = new URL(request.url).searchParams.get('period') || 'TODAY'
+    if (!Object.hasOwn(PERIOD_DAYS, period)) {
+      return problem(400, '입력값이 올바르지 않습니다.', [
+        { field: 'period', message: '값의 형식이 올바르지 않습니다.' },
+      ])
+    }
+    const createdWithin = (days: number) =>
+      store.consultations.filter((item) => kstDay(Date.now()) - kstDay(Date.parse(item.createdAt)) < days)
+    const matched = createdWithin(PERIOD_DAYS[period as StatsPeriod])
+    const count = (type: ConsultationType) => matched.filter((item) => item.type === type).length
     return HttpResponse.json({
-      todayCount: store.consultations.filter((item) => kstDate(item.createdAt) === kstDate(Date.now())).length,
+      todayCount: createdWithin(1).length,
       typeCounts: {
         INQUIRY: count('INQUIRY'),
         COMPLAINT: count('COMPLAINT'),

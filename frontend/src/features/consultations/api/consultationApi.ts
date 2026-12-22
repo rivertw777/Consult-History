@@ -8,6 +8,7 @@ import {
   type ConsultationRequest,
   type ConsultationStats,
   type ConsultationUpdateRequest,
+  type StatsPeriod,
 } from '../types'
 
 export function consultationListQuery(filter: ConsultationFilter, cursor?: string) {
@@ -31,10 +32,11 @@ export function consultationDetailQuery(id: number) {
   })
 }
 
-export function consultationStatsQuery() {
+export function consultationStatsQuery(period: StatsPeriod) {
   return queryOptions({
-    queryKey: ['consultations', 'stats'],
-    queryFn: ({ signal }) => request<ConsultationStats>('/consultations/stats', { signal }),
+    queryKey: ['consultations', 'stats', period],
+    queryFn: ({ signal }) => request<ConsultationStats>(`/consultations/stats?period=${period}`, { signal }),
+    placeholderData: keepPreviousData,
   })
 }
 
