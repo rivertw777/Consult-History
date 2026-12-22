@@ -55,6 +55,18 @@ export type ConsultationFilter = {
   sort?: ConsultationSort
 }
 
+export const STATS_PERIOD_LABELS = {
+  TODAY: '오늘',
+  LAST_7_DAYS: '최근 7일',
+  LAST_30_DAYS: '최근 30일',
+  LAST_365_DAYS: '최근 1년',
+  ALL: '전체',
+} as const
+
+export type StatsPeriod = keyof typeof STATS_PERIOD_LABELS
+
+export const STATS_PERIODS = Object.keys(STATS_PERIOD_LABELS) as StatsPeriod[]
+
 export type ConsultationStats = {
   todayCount: number
   typeCounts: Record<ConsultationType, number>
