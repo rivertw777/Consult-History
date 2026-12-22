@@ -5,6 +5,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.logging.LogLevel;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -39,6 +41,9 @@ class LoggingTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private LoggingSystem loggingSystem;
 
     @MockitoSpyBean
     private ConsultationMapper consultationMapper;
@@ -87,6 +92,23 @@ class LoggingTest {
                 .containsOnlyOnce("Unexpected error")
                 .contains("ERROR", "at com.consulthistory.consultation.service.ConsultationService.create")
                 .doesNotContain("[ConsultationService.create]");
+    }
+
+    @Test
+    @DisplayName("로그 레벨을 DEBUG로 낮춰도 고객 정보를 남기지 않는다")
+    void neverLogsCustomerDataAtDebugLevel(CapturedOutput output) throws Exception {
+        // given
+        loggingSystem.setLogLevel(LoggingSystem.ROOT_LOGGER_NAME, LogLevel.DEBUG);
+
+        // when
+        try {
+            postConsultation().andExpect(status().isCreated());
+        } finally {
+            loggingSystem.setLogLevel(LoggingSystem.ROOT_LOGGER_NAME, LogLevel.INFO);
+        }
+
+        // then
+        assertThat(output).contains("DEBUG").doesNotContain("홍길동", "01099998888", "비밀 상담");
     }
 
     private ResultActions postConsultation() throws Exception {

@@ -190,6 +190,8 @@ class ConsultationControllerTest {
                     "요금 문의   | \\t\\n          | content       | 상담 내용을 입력해 주세요.",
                     "요금 문의   | 요금\\u0000    | content       | 사용할 수 없는 문자가 포함되어 있습니다.",
                     "김민수      | \\u00a0         | customerName  | 고객명을 입력해 주세요.",
+                    "김민수      | \\u202f\\u2007\\u200b | customerName | 고객명을 입력해 주세요.",
+                    "요금 문의   | \\u3000\\u200b\\n    | content       | 상담 내용을 입력해 주세요.",
                     "김민수      | 김\\ud800      | customerName  | 사용할 수 없는 문자가 포함되어 있습니다.",
                     "요금 문의   | \\u00a0         | content       | 상담 내용을 입력해 주세요.",
                     "요금 문의   | 요금\\ud800    | content       | 사용할 수 없는 문자가 포함되어 있습니다.",
@@ -243,6 +245,9 @@ class ConsultationControllerTest {
                     "2026-12-01T   | 어제",
                     "\"2026-12-01T10:30:00+09:00\" | 1764552600",
                     "2026-12-01T10:30:00+09:00     | 1764552600",
+                    "\"01012345678\" | 1012345678",
+                    "\"김민수\"    | 1.5",
+                    "\"요금 문의\" | true",
                     "COMPLAINT     | ABC",
                     "COMPLAINT     | 1",
                     "\"COMPLAINT\" | 1",
@@ -259,6 +264,27 @@ class ConsultationControllerTest {
                         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                         .andExpect(jsonPath("$.detail").value("요청 형식이 올바르지 않습니다."))
                         .andExpect(jsonPath("$.errors").doesNotExist());
+            }
+        }
+
+        @Nested
+        @DisplayName("URI 인코딩이 깨졌을 때")
+        class WhenUriIsMalformed {
+
+            @Test
+            @DisplayName("400을 응답한다")
+            void respondsBadRequest() throws Exception {
+                // when
+                ResultActions result = mockMvc.perform(post("/api/consultations").with(request -> {
+                    request.setRequestURI("/api/consultations;a=%zz");
+                    return request;
+                }));
+
+                // then
+                result.andExpect(status().isBadRequest())
+                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                        .andExpect(jsonPath("$.detail").value("요청 형식이 올바르지 않습니다."))
+                        .andExpect(jsonPath("$.instance").value("/api/consultations;a=%25zz"));
             }
         }
 

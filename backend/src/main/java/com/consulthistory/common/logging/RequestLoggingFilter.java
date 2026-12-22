@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.boot.ansi.AnsiColor;
 import org.springframework.boot.ansi.AnsiOutput;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -16,6 +17,8 @@ import java.io.IOException;
 import java.util.UUID;
 
 @Slf4j
+// 다른 필터가 거부한 요청도 남기도록 먼저 실행한다
+@Order(0)
 @Component
 class RequestLoggingFilter extends OncePerRequestFilter {
 
@@ -36,10 +39,13 @@ class RequestLoggingFilter extends OncePerRequestFilter {
         response.setHeader("X-Request-Id", requestId);
         long start = System.nanoTime();
         log.info("▶ {}", target);
+        // 예외가 필터까지 올라오면 응답 상태가 아직 200이다
+        int status = HttpStatus.INTERNAL_SERVER_ERROR.value();
         try {
             chain.doFilter(request, response);
+            status = response.getStatus();
         } finally {
-            log.info("◀ {} {} ({}ms)", target, coloredStatus(response.getStatus()), (System.nanoTime() - start) / 1_000_000);
+            log.info("◀ {} {} ({}ms)", target, coloredStatus(status), (System.nanoTime() - start) / 1_000_000);
             MDC.remove(REQUEST_ID);
         }
     }
