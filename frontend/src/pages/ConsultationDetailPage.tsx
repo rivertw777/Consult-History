@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
@@ -16,9 +17,8 @@ import { toDateTimeInput } from '@/lib/dateTime'
 export function ConsultationDetailPage() {
   const { id = '' } = useParams()
   // 숫자가 아니면 /api/consultations/stats처럼 다른 API를 부를 수 있다
-  const consultationId = /^\d+$/.test(id) ? Number(id) : NaN
-  if (!Number.isSafeInteger(consultationId)) return <ConsultationNotFound />
-  return <ConsultationDetailContent key={consultationId} id={consultationId} />
+  if (!/^\d+$/.test(id)) return <ConsultationNotFound />
+  return <ConsultationDetailContent key={id} id={Number(id)} />
 }
 
 function ConsultationNotFound() {
@@ -45,12 +45,13 @@ function ConsultationDetailContent({ id }: { id: number }) {
 
   return (
     <>
-      <title>{`${consultation.customerName} | 상담 이력 관리`}</title>
+      <title>{`${consultation.customerName} | Consult History`}</title>
       <Link
         to={{ pathname: '/', search: state?.listSearch }}
         onClick={goBackToList}
-        className="text-ink-muted hover:text-ink hover:underline"
+        className="text-ink-muted hover:text-ink inline-flex items-center gap-1.5"
       >
+        <ArrowLeft className="size-4" />
         목록으로
       </Link>
       {error && (
@@ -80,9 +81,9 @@ function ConsultationSection({ consultation, isFetching }: ConsultationSectionPr
   }
 
   return (
-    <section aria-label="상담 상세" className="border-line bg-surface rounded border p-6">
+    <section aria-label="상담 상세" className="border-line bg-surface rounded-2xl border p-6">
       <div className="mb-6 flex min-h-9 items-center justify-between gap-4">
-        <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold wrap-anywhere">
+        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-extrabold tracking-tight wrap-anywhere">
           {isEditing ? '상담 수정' : consultation.customerName}
         </h1>
         {!isEditing && (

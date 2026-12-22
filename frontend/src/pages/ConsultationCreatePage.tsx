@@ -22,10 +22,10 @@ export function ConsultationCreatePage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <title>상담 등록 | 상담 이력 관리</title>
-      <h1 className="mb-5 text-xl font-bold">상담 등록</h1>
-      <div className="border-line bg-surface rounded border p-6">
+    <div className="max-w-3xl">
+      <title>상담 등록 | Consult History</title>
+      <h1 className="mb-5 flex h-10 items-center text-2xl font-extrabold tracking-tight">상담 등록</h1>
+      <div className="border-line bg-surface rounded-2xl border p-6">
         <ConsultationForm defaultValues={EMPTY_FORM} onSubmit={create} onCancel={() => void navigate('/')} />
       </div>
     </div>

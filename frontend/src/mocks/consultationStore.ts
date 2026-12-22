@@ -23,17 +23,18 @@ export function resetStore() {
   const now = Math.floor(Date.now() / MINUTE) * MINUTE
   store.summaries.clear()
   store.consultations = Array.from({ length: SEED_COUNT }, (_, index) => {
-    const consultedAt = new Date(now - (index + 1) * 197 * MINUTE).toISOString()
+    const consultedTime = now - (index + 1) * 197 * MINUTE
+    const createdAt = new Date(consultedTime + (index % 4 === 3 ? 600 : 12) * MINUTE).toISOString()
     return {
       id: SEED_COUNT - index,
       customerName: NAMES[index % NAMES.length],
       customerPhone: `010${String(12345678 + index * 1111)}`,
       type: TYPES[index % TYPES.length],
       content: CONTENTS[index % CONTENTS.length],
-      consultedAt,
+      consultedAt: new Date(consultedTime).toISOString(),
       status: STATUSES[index % STATUSES.length],
-      createdAt: consultedAt,
-      updatedAt: consultedAt,
+      createdAt,
+      updatedAt: createdAt,
     }
   })
 }

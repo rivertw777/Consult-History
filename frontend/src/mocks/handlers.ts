@@ -4,8 +4,6 @@ import type { ConsultationRequest, ConsultationType } from '@/features/consultat
 import type { Summary } from '@/features/summary/types'
 import { findConsultation, isDuplicate, store } from './consultationStore'
 
-const PAGE_SIZE = 20
-
 export function problem(status: number, detail: string, errors?: { field: string; message: string }[]) {
   return HttpResponse.json(
     { status, detail, errors },
@@ -27,14 +25,17 @@ export const handlers = [
     const start = cursor === null ? 0 : Number(cursor)
     if (Number.isNaN(start)) return problem(400, '요청 형식이 올바르지 않습니다.')
 
+    const sort = params.get('sort') ?? 'CONSULTED_AT_DESC'
+    const sortKey = sort.startsWith('CREATED_AT') ? 'createdAt' : 'consultedAt'
+    const direction = sort.endsWith('_ASC') ? -1 : 1
     const matched = store.consultations
       .filter((item) => !params.has('type') || item.type === params.get('type'))
       .filter((item) => !params.has('status') || item.status === params.get('status'))
       .filter((item) =>
         item.customerName.toLowerCase().includes((params.get('customerName') ?? '').toLowerCase()),
       )
-      .toSorted((a, b) => Date.parse(b.consultedAt) - Date.parse(a.consultedAt) || b.id - a.id)
-    const end = start + PAGE_SIZE
+      .toSorted((a, b) => direction * (Date.parse(b[sortKey]) - Date.parse(a[sortKey]) || b.id - a.id))
+    const end = start + Number(params.get('size') ?? 20)
     return HttpResponse.json({
       items: matched.slice(start, end).map((item) => ({ ...item, content: undefined })),
       nextCursor: end < matched.length ? String(end) : null,

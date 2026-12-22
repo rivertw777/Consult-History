@@ -1,18 +1,19 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { request } from '@/lib/apiClient'
-import type {
-  ConsultationDetail,
-  ConsultationFilter,
-  ConsultationPage,
-  ConsultationRequest,
-  ConsultationStats,
+import {
+  PAGE_SIZES,
+  type ConsultationDetail,
+  type ConsultationFilter,
+  type ConsultationPage,
+  type ConsultationRequest,
+  type ConsultationStats,
 } from '../types'
 
 export function consultationListQuery(filter: ConsultationFilter, cursor?: string) {
   return queryOptions({
     queryKey: ['consultations', 'list', filter, cursor],
     queryFn: ({ signal }) => {
-      const params = new URLSearchParams(filter)
+      const params = new URLSearchParams({ size: PAGE_SIZES[0], ...filter })
       if (cursor) params.set('cursor', cursor)
       return request<ConsultationPage>(`/consultations?${params}`, { signal })
     },

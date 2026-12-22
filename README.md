@@ -36,7 +36,7 @@ make test-frontend   # Node.js 24 필요
 
 | 서비스 | 주소 |
 |--------|------|
-| 화면 | http://localhost:8080 |
+| 화면 | http://localhost:3001 |
 | Backend | http://localhost:8081 |
 | API 문서 (Swagger UI) | http://localhost:8081/swagger-ui/index.html |
 | PostgreSQL | localhost:5433 (계정은 `docker/.env.example`) |
@@ -61,7 +61,7 @@ npm run dev:mock   # http://localhost:3000
 | 통계 요약 | 미구현 | O |
 | AI 요약 | 미구현 | O |
 
-API가 없는 화면은 목 서버로 확인할 수 있습니다. 실제 백엔드에 연결하면 통계 영역에는 오류가, 상세 화면에는 "상담을 찾을 수 없습니다"가 표시됩니다.
+API가 없는 화면은 목 서버로 확인할 수 있습니다. 실제 백엔드에 연결하면 통계 화면에는 오류가, 상세 화면에는 "상담을 찾을 수 없습니다"가 표시됩니다.
 
 ## 문서
 

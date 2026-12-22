@@ -32,6 +32,16 @@ describe('상담 상세 화면', () => {
     expect(screen.getByRole('link', { name: '목록으로' })).toHaveAttribute('href', '/')
   })
 
+  it('사이드바에서 상담 목록 메뉴가 선택되어 있고, 누르면 목록으로 간다', async () => {
+    const { router, user } = renderApp(PATH)
+    const menu = within(screen.getByRole('navigation', { name: '메뉴' })).getByRole('link', { name: '상담 목록' })
+    expect(menu).toHaveAttribute('aria-current', 'page')
+
+    await user.click(menu)
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  })
+
   it('주소로 직접 들어오면 목록으로 링크는 목록 첫 페이지로 간다', async () => {
     const { router, user } = renderApp(PATH)
 

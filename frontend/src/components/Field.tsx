@@ -14,7 +14,7 @@ type FieldProps = {
 }
 
 const CONTROL =
-  'w-full rounded border border-control bg-surface px-3 py-2 leading-5 aria-invalid:border-danger'
+  'w-full rounded-lg border border-control bg-surface px-3 py-2 leading-5 aria-invalid:border-danger'
 
 export function Field({ label, error, children }: FieldProps) {
   const id = useId()

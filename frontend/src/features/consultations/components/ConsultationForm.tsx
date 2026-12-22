@@ -14,8 +14,6 @@ type ConsultationFormProps = {
   onCancel: () => void
 }
 
-const isFormField = (field: string): field is keyof ConsultationFormInput => field in consultationSchema.shape
-
 export function ConsultationForm({ defaultValues, onSubmit, onCancel }: ConsultationFormProps) {
   const {
     register,
@@ -32,14 +30,12 @@ export function ConsultationForm({ defaultValues, onSubmit, onCancel }: Consulta
       await onSubmit(request)
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
-      const messages = new Map(error.errors.map(({ field, message }) => [field, message]))
-      const fields = [...messages.keys()].filter(isFormField)
-      fields.forEach((field, index) =>
-        setError(field, { message: messages.get(field) }, { shouldFocus: index === 0 }),
-      )
-      if (fields.length === 0) {
+      if (error.errors.length === 0) {
         setError('root', { type: String(error.status), message: error.message })
       }
+      error.errors.forEach(({ field, message }, index) =>
+        setError(field as keyof ConsultationFormInput, { message }, { shouldFocus: index === 0 }),
+      )
     }
   })
 

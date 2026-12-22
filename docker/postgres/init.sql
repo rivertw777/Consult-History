@@ -15,10 +15,12 @@ CREATE TABLE consultation (
     CONSTRAINT uk_consultation_duplicate UNIQUE (customer_phone, consulted_at, customer_name, type)
 );
 
--- 상담 일시가 같아도 페이지 순서가 고정되도록 id를 포함한다
+-- 일시가 같아도 페이지 순서가 고정되도록 id를 포함한다
 CREATE INDEX idx_consultation_consulted_at ON consultation (consulted_at DESC, id DESC);
--- 접수 상담이 몇 건만 남으면 최신순 인덱스로는 전체를 읽는다
+CREATE INDEX idx_consultation_created_at ON consultation (created_at DESC, id DESC);
+-- 접수 상담이 몇 건만 남거나 최근에 몰리면 일시 인덱스로는 테이블 대부분을 읽는다
 CREATE INDEX idx_consultation_status_consulted_at ON consultation (status, consulted_at DESC, id DESC);
+CREATE INDEX idx_consultation_status_created_at ON consultation (status, created_at DESC, id DESC);
 -- 앞뒤가 열린 LIKE 검색은 일반 인덱스를 쓰지 못한다
 CREATE INDEX idx_consultation_customer_name_bigm ON consultation USING gin (lower(customer_name) gin_bigm_ops);
 

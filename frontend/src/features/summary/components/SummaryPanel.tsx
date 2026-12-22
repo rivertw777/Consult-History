@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/Button'
 import { ErrorMessage } from '@/components/ErrorMessage'
@@ -11,8 +12,11 @@ export function SummaryPanel({ consultationId }: { consultationId: number }) {
   const createSummary = useCreateSummary(consultationId)
 
   return (
-    <section aria-label="AI 요약" className="border-line bg-surface rounded border p-5">
-      <h2 className="mb-4 text-base font-bold">AI 요약</h2>
+    <section aria-label="AI 요약" className="border-line bg-surface rounded-2xl border p-5">
+      <h2 className="mb-4 flex items-center gap-2 text-base font-bold">
+        <Sparkles className="text-accent size-4" />
+        AI 요약
+      </h2>
       {error && (
         <div className={summary !== undefined ? 'mb-4' : undefined}>
           <ErrorMessage message={error.message} onRetry={() => void refetch()} isRetrying={isFetching} />
@@ -30,7 +34,7 @@ export function SummaryPanel({ consultationId }: { consultationId: number }) {
             </p>
           )}
           <div className="mt-5 space-y-3">
-            <Button disabled={createSummary.isPending} onClick={() => createSummary.mutate()}>
+            <Button variant="soft" disabled={createSummary.isPending} onClick={() => createSummary.mutate()}>
               {summary ? '다시 요약' : 'AI 요약'}
             </Button>
             {createSummary.isPending && <Loading label="요약하는 중" />}

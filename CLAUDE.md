@@ -9,7 +9,7 @@ This file covers the whole repo; each area adds its own `CLAUDE.md` with the sam
 |------|------|
 | `backend/` | Spring Boot API. Read `backend/CLAUDE.md` before working there |
 | `frontend/` | React app. Read `frontend/CLAUDE.md` before working there |
-| `docker/` | `compose.yaml`, `.env.example` (ports, DB credentials; `make start` copies it to `.env` if missing), `backend/` (`Dockerfile`), `frontend/` (`Dockerfile`, `nginx.conf`), `postgres/` (DB `Dockerfile` with `pg_bigm`, `init.sql`) |
+| `docker/` | `compose.yaml`, `.env.example` (ports, DB credentials; `make start` copies it to `.env` if missing), `backend/` (`Dockerfile`), `frontend/` (`Dockerfile`, `nginx.conf`), `postgres/` (DB `Dockerfile` with `pg_bigm`, `init.sql`, `seed.sql` with 100 local sample rows) |
 | `specs/<nnn>-<feature>/spec.md` | Feature specs. Source of truth for behavior |
 | `specs/<nnn>-<feature>/perf-test/` | Performance results behind the spec. `scripts/run.sh` without arguments prints usage. Uses its own DB |
 | `docs/` | Design docs. `001-data-model.md` explains the schema |
@@ -24,7 +24,7 @@ Run from the repo root.
 | `make stop` | Stop everything, keep the data | Docker |
 | `make test-backend` | All backend tests | Docker, JDK 25 |
 | `make test-frontend` | Frontend install, lint, type check and tests | Node 24 |
-| `make reset-db` | **Deletes all local data**, then runs `make start` with a fresh `init.sql`. Ask the user first | Docker |
+| `make reset-db` | **Deletes all local data**, then runs `make start` with a fresh `init.sql` and `seed.sql`. Ask the user first | Docker |
 
 ## Rules
 

@@ -1,15 +1,18 @@
 import type { ReactNode } from 'react'
 import { formatDateTime } from '@/lib/dateTime'
 import { formatPhone } from '@/lib/phone'
-import { TYPE_LABELS, type ConsultationDetail } from '../types'
+import type { ConsultationDetail } from '../types'
 import { StatusLabel } from './StatusLabel'
+import { TypeLabel } from './TypeLabel'
 
 export function ConsultationView({ consultation }: { consultation: ConsultationDetail }) {
   return (
     <>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 tabular-nums sm:grid-cols-3">
         <Item label="연락처">{formatPhone(consultation.customerPhone)}</Item>
-        <Item label="상담 유형">{TYPE_LABELS[consultation.type]}</Item>
+        <Item label="상담 유형">
+          <TypeLabel type={consultation.type} />
+        </Item>
         <Item label="처리 상태">
           <StatusLabel status={consultation.status} />
         </Item>

@@ -40,6 +40,6 @@ public class ConsultationService {
         List<Consultation> page = hasNext ? found.subList(0, request.size()) : found;
         return new PageResponse<>(
                 page.stream().map(ConsultationListItemResponse::from).toList(),
-                hasNext ? ConsultationCursor.from(page.getLast()).encode() : null);
+                hasNext ? ConsultationCursor.from(page.getLast(), request.sort()).encode() : null);
     }
 }

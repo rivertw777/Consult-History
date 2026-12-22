@@ -17,10 +17,13 @@ Token source of truth: `@theme` in `src/index.css`.
 
 ## Look
 
-- White sections with a 1px border on a gray page. No shadows, gradients, or emoji.
-- One primary button per screen, everything else secondary.
-- `accent` is for links, primary buttons and the in-progress status. `danger` is for errors.
-- Radius `rounded`. Body text 14px, page title `text-xl`, section title `text-base`.
+- Sidebar on `canvas`, content on `surface`. Lists sit directly on the page; detail and form sections get a 1px border.
+- The `bg-brand` gradient is only for primary buttons, the logo and the current page number; only primary buttons get a shadow. No emoji. Icons come from `lucide-react`, next to text.
+- One primary button per screen, everything else secondary, or `soft` for search and AI summary.
+- `accent` is the one brand color: logo, active menu, links and primary buttons. `info` and `warning` are for labels, `danger` for errors and the complaint label.
+- Status labels are pills with a dot; type labels are `rounded-md` without one.
+- Radius: `rounded-full` for buttons, filters, menu and status; `rounded-lg` for form inputs; `rounded-2xl` for sections.
+- `font-brand` is only for the app name. Body text 14px, page title `text-2xl` in a 40px high row so it doesn't move between pages, section title `text-base`.
 - Dates, phone numbers and counts use `tabular-nums`.
 
 ## Markup

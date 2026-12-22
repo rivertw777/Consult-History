@@ -4,17 +4,13 @@ import { STATUSES, TYPES } from './types'
 
 const MIN_CONSULTED_AT = new Date('2000-01-01T00:00:00+09:00')
 
-const noNul = (value: string) => !value.includes('\0')
-const NO_NUL_MESSAGE = '사용할 수 없는 문자가 포함되어 있습니다.'
-
-// 문구와 규칙은 백엔드 ConsultationCreateRequest와 같아야 한다
+// 문구와 규칙은 백엔드 ConsultationCreateRequest와 같아야 한다. NUL 문자는 서버만 확인한다
 export const consultationSchema = z.object({
   customerName: z
     .string()
     .trim()
     .min(1, '고객명을 입력해 주세요.')
-    .max(50, '고객명은 50자 이하로 입력해 주세요.')
-    .refine(noNul, NO_NUL_MESSAGE),
+    .max(50, '고객명은 50자 이하로 입력해 주세요.'),
   customerPhone: z
     .string()
     .transform((value) => value.replaceAll('-', ''))
@@ -28,8 +24,7 @@ export const consultationSchema = z.object({
   content: z
     .string()
     .refine((value) => value.trim() !== '', '상담 내용을 입력해 주세요.')
-    .max(10_000, '상담 내용은 10,000자 이하로 입력해 주세요.')
-    .refine(noNul, NO_NUL_MESSAGE),
+    .max(10_000, '상담 내용은 10,000자 이하로 입력해 주세요.'),
   consultedAt: z
     .string()
     .min(1, '상담 일시를 입력해 주세요.')

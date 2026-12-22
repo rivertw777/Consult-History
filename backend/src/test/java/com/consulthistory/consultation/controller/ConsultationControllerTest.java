@@ -8,6 +8,7 @@ import com.consulthistory.consultation.dto.ConsultationCreateRequest;
 import com.consulthistory.consultation.dto.ConsultationDetailResponse;
 import com.consulthistory.consultation.dto.ConsultationListItemResponse;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
+import com.consulthistory.consultation.dto.ConsultationSort;
 import com.consulthistory.consultation.exception.ConsultationExceptionCase;
 import com.consulthistory.consultation.service.ConsultationService;
 import org.apache.tomcat.util.http.InvalidParameterException;
@@ -386,17 +387,18 @@ class ConsultationControllerTest {
                 // when
                 ResultActions result = mockMvc.perform(get("/api/consultations")
                         .param("cursor", "MjAyNi0xMi0wMVQxMDozMCswOTowMF8x").param("size", "100").param("type", "COMPLAINT")
-                        .param("status", "RECEIVED").param("customerName", " 김민수 "));
+                        .param("status", "RECEIVED").param("customerName", " 김민수 ").param("sort", "CREATED_AT_ASC"));
 
                 // then
                 result.andExpect(status().isOk());
                 then(consultationService).should().search(new ConsultationSearchRequest(
                         "MjAyNi0xMi0wMVQxMDozMCswOTowMF8x",
-                        100, ConsultationType.COMPLAINT, ConsultationStatus.RECEIVED, "김민수"));
+                        100, ConsultationType.COMPLAINT, ConsultationStatus.RECEIVED, "김민수",
+                        ConsultationSort.CREATED_AT_ASC));
             }
 
             @ParameterizedTest
-            @ValueSource(strings = {"", "?cursor=&size=&type=&status=&customerName=", "?customerName=%20%09"})
+            @ValueSource(strings = {"", "?cursor=&size=&type=&status=&customerName=&sort=", "?customerName=%20%09"})
             @DisplayName("생략하거나 빈 값이면 기본값을 쓰고 조건에서 뺀다")
             void usesDefaultsForMissingOrBlank(String query) throws Exception {
                 // when
@@ -404,7 +406,8 @@ class ConsultationControllerTest {
 
                 // then
                 result.andExpect(status().isOk());
-                then(consultationService).should().search(new ConsultationSearchRequest(null, 20, null, null, null));
+                then(consultationService).should().search(new ConsultationSearchRequest(
+                        null, 20, null, null, null, ConsultationSort.CONSULTED_AT_DESC));
             }
         }
 
@@ -419,6 +422,7 @@ class ConsultationControllerTest {
                     "size,         a,          값의 형식이 올바르지 않습니다.",
                     "type,         ABC,        값의 형식이 올바르지 않습니다.",
                     "status,       ABC,        값의 형식이 올바르지 않습니다.",
+                    "sort,         ABC,        값의 형식이 올바르지 않습니다.",
                     "customerName, 김\u0000수, 사용할 수 없는 문자가 포함되어 있습니다.",
             })
             @DisplayName("400과 해당 파라미터를 errors로 응답한다")

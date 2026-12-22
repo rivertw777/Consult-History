@@ -39,10 +39,17 @@ export type ConsultationPage = {
   nextCursor: string | null
 }
 
+export const PAGE_SIZES = ['10', '20', '50'] as const
+
+export const SORTS = ['CONSULTED_AT_DESC', 'CONSULTED_AT_ASC', 'CREATED_AT_DESC', 'CREATED_AT_ASC'] as const
+export type ConsultationSort = (typeof SORTS)[number]
+
 export type ConsultationFilter = {
   type?: ConsultationType
   status?: ConsultationStatus
   customerName?: string
+  size?: (typeof PAGE_SIZES)[number]
+  sort?: ConsultationSort
 }
 
 export type ConsultationStats = {
