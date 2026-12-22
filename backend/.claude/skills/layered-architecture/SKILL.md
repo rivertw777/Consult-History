@@ -32,7 +32,8 @@ Breaking any of these is a bug, not a style issue.
 <domain>/                                 consultation, summary
   domain/<Entity>.java                     public  — domain model + code enums
   dto/<Entity><Purpose>Request|Response    public  — records
-  service/<Entity>Service.java             public  — one per domain
+  service/<Entity>Service.java             public  — one per entity
+  service/<Entity>Worker.java              package-private — scheduled entry point, delegates to its service
   controller/<Entity>Controller.java       package-private
   mapper/<Entity>Mapper.java               public  — @Mapper interface
   client/<Capability>Client.java           public  — interface (external systems only)
@@ -66,7 +67,7 @@ resources/mapper/<domain>/<Entity>Mapper.xml
 
 ## Service
 
-- `@Service`, one per domain, no interface + `Impl`.
+- `@Service`, one per entity, no interface + `Impl`.
 - Writes `@Transactional`, reads `@Transactional(readOnly = true)`.
 - An orchestrating method that calls an external API has no `@Transactional`;
   wrap only the write in `TransactionTemplate` (a `@Transactional` helper on the
@@ -78,10 +79,11 @@ resources/mapper/<domain>/<Entity>Mapper.xml
 
 ## Controller
 
-- `@RestController`, one per domain, injects only its own service.
+- `@RestController`, one per entity, injects only its own service.
 - `@Valid` input, one service call, returns the DTO. No response wrapper;
   `ResponseEntity` only when a header is needed.
-- Paths `/api/<plural-resource>`, sub-resources nest. Create 201, read/update 200.
+- Paths `/api/<plural-resource>`, sub-resources nest. Create 201, read/update 200,
+  work that finishes later 202.
 
 ## Mapper
 
@@ -96,7 +98,7 @@ resources/mapper/<domain>/<Entity>Mapper.xml
 
 - The only place for interface + swappable implementations (real / mock),
   selected by property via `@ConditionalOnProperty`.
-- A malformed provider response becomes `BusinessException`, never a half-filled object.
+- A failed call or malformed response becomes `SummaryFailedException` with a reason, never a half-filled object.
 
 ## Error handling
 

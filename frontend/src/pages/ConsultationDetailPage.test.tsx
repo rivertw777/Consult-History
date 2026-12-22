@@ -2,10 +2,14 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw/http'
 import { delay } from 'msw/utils/delay'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { SummaryJob } from '@/features/summary/types'
 import { findConsultation } from '@/mocks/consultationStore'
 import { problem } from '@/mocks/handlers'
 import { server } from '@/mocks/server'
 import { renderApp } from '@/test/renderApp'
+
+// 2초 간격 그대로면 요약 테스트마다 2초씩 기다린다
+vi.mock('@/features/summary/pollInterval', () => ({ POLL_INTERVAL: 20 }))
 
 const PATH = '/consultations/45'
 const CONTENT = '첫 줄\n\n<script>alert(1)</script>'
@@ -286,7 +290,16 @@ describe('AI 요약', () => {
     sentiment: 'NEUTRAL',
     model: 'mock',
     createdAt: '2026-12-01T01:30:00Z',
+    contentChanged: false,
   }
+  const job = (status: SummaryJob['status'], createdAt = new Date().toISOString()): SummaryJob => ({
+    id: 1,
+    consultationId: 45,
+    status,
+    createdAt,
+  })
+  const respondJob = (value: SummaryJob) =>
+    server.use(http.get('/api/consultations/45/summary-job', () => HttpResponse.json(value)))
 
   it('버튼을 누르면 요약하고 결과를 표시한다', async () => {
     Object.assign(findConsultation(45)!, { content: '요금 문의\n내역 안내', type: 'COMPLAINT' })
@@ -298,15 +311,61 @@ describe('AI 요약', () => {
     expect(await panel()).toHaveTextContent('카테고리요금고객 감정부정')
   })
 
+  it('요약한 뒤 상담 내용을 고치면 바뀌었다고 알리고, 다시 요약하면 사라진다', async () => {
+    const NOTICE = /상담 내용이 바뀌었습니다/
+    const { user } = renderApp(PATH)
+    await user.click(await within(await panel()).findByRole('button', { name: 'AI 요약' }))
+    await screen.findByRole('button', { name: '다시 요약' })
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument()
+
+    await user.click(button('수정'))
+    await user.type(screen.getByLabelText('상담 내용'), ' 추가 안내함')
+    await user.click(button('저장'))
+    expect(await screen.findByText(NOTICE)).toBeVisible()
+
+    await user.click(button('다시 요약'))
+    await waitFor(() => expect(screen.queryByText(NOTICE)).not.toBeInTheDocument())
+  })
+
+  it('다른 사람이 상담 내용을 고쳐 저장이 거부되면, 취소할 때 내용이 바뀌었다고 알린다', async () => {
+    const { user } = renderApp(PATH)
+    await user.click(await within(await panel()).findByRole('button', { name: 'AI 요약' }))
+    await screen.findByRole('button', { name: '다시 요약' })
+
+    await user.click(button('수정'))
+    Object.assign(findConsultation(45)!, { content: '다른 상담사가 고침', version: 1 })
+    await user.type(screen.getByLabelText('고객명'), '님')
+    await user.click(button('저장'))
+    await screen.findByRole('alert')
+    await user.click(button('취소'))
+
+    expect(await screen.findByText(/상담 내용이 바뀌었습니다/)).toBeVisible()
+  })
+
+  it('요약한 뒤 처리 상태만 고치면 상담 내용이 바뀌었다고 알리지 않는다', async () => {
+    const { user } = renderApp(PATH)
+    await user.click(await within(await panel()).findByRole('button', { name: 'AI 요약' }))
+    await screen.findByRole('button', { name: '다시 요약' })
+    let refetched = false
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'GET' && request.url.endsWith('/summary')) refetched = true
+    })
+
+    await user.click(button('수정'))
+    await user.selectOptions(screen.getByLabelText('처리 상태'), '완료')
+    await user.click(button('저장'))
+
+    await waitFor(() => expect(refetched).toBe(true))
+    await act(() => delay(100))
+    expect(screen.queryByText(/상담 내용이 바뀌었습니다/)).not.toBeInTheDocument()
+    server.events.removeAllListeners()
+  })
+
   it('요약에 실패하면 메시지를 표시하고 기존 요약을 유지한다', async () => {
     const { user } = renderApp(PATH)
     await user.click(await within(await panel()).findByRole('button', { name: 'AI 요약' }))
     await screen.findByRole('button', { name: '다시 요약' })
-    server.use(
-      http.post('/api/consultations/45/summary', () =>
-        problem(502, 'AI 요약에 실패했습니다. 잠시 후 다시 시도해 주세요.'),
-      ),
-    )
+    respondJob({ ...job('FAILED'), id: 2 })
 
     await user.click(button('다시 요약'))
 
@@ -315,40 +374,136 @@ describe('AI 요약', () => {
     expect(button('다시 요약')).toBeEnabled()
   })
 
-  it('요약하는 중에 나갔다 돌아와도 다시 요청할 수 없고, 끝나면 결과를 표시한다', async () => {
+  it.each([
+    ['SUCCEEDED', '새 요약'],
+    ['FAILED', 'AI 요약에 실패했습니다. 잠시 후 다시 시도해 주세요.'],
+  ] as const)('요청하는 사이에 다른 작업이 %s로 끝났으면 그 결과를 표시한다', async (status, text) => {
+    const { user } = renderApp(PATH)
+    const target = await within(await panel()).findByRole('button', { name: 'AI 요약' })
     server.use(
-      http.post('/api/consultations/45/summary', async () => {
-        await delay(300)
-        return HttpResponse.json(SUMMARY)
-      }),
+      http.post('/api/consultations/45/summary-job', () => HttpResponse.json(job(status), { status: 202 })),
+      http.get('/api/consultations/45/summary', () => HttpResponse.json(SUMMARY)),
     )
-    const { router, user } = renderApp(PATH)
+
+    await user.click(target)
+
+    expect(await screen.findByText(text)).toBeVisible()
+  })
+
+  it('요청 자체가 실패하면 메시지를 표시하고 다시 누를 수 있다', async () => {
+    server.use(
+      http.post('/api/consultations/45/summary-job', () => problem(500, '일시적인 오류가 발생했습니다.')),
+    )
+    const { user } = renderApp(PATH)
+
     await user.click(await within(await panel()).findByRole('button', { name: 'AI 요약' }))
 
-    await act(() => router.navigate('/'))
-    await act(() => router.navigate(PATH))
+    expect(await screen.findByRole('alert')).toHaveTextContent('일시적인 오류가 발생했습니다.')
+    expect(button('AI 요약')).toBeEnabled()
+  })
 
-    expect(await within(await panel()).findByRole('button', { name: 'AI 요약' })).toBeDisabled()
+  it('빠르게 두 번 눌러도 한 번만 요청한다', async () => {
+    let requests = 0
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'POST') requests += 1
+    })
+    renderApp(PATH)
+    const target = await within(await panel()).findByRole('button', { name: 'AI 요약' })
+
+    // userEvent는 클릭 사이에 화면을 다시 그려 버튼이 이미 비활성화된다
+    act(() => {
+      target.click()
+      target.click()
+    })
+
+    await screen.findByRole('button', { name: '다시 요약' })
+    expect(requests).toBe(1)
+    server.events.removeAllListeners()
+  })
+
+  it('이미 요약 중인 상담을 열면 버튼을 누를 수 없고, 끝나면 새 요약을 표시한다', async () => {
+    respondJob(job('RUNNING'))
+    renderApp(PATH)
+
+    expect(await within(await panel()).findByText('요약하는 중')).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'AI 요약' })).toBeDisabled()
+    expect(await panel()).not.toHaveTextContent('평소보다 오래')
+
+    server.use(http.get('/api/consultations/45/summary', () => HttpResponse.json(SUMMARY)))
+    respondJob(job('SUCCEEDED'))
+    expect(await screen.findByText('새 요약')).toBeVisible()
+    await waitFor(() => expect(button('다시 요약')).toBeEnabled())
+  })
+
+  it('2분이 넘도록 끝나지 않으면 오래 걸린다고 알린다', async () => {
+    respondJob(job('PENDING', new Date(Date.now() - 121_000).toISOString()))
+    renderApp(PATH)
+
+    expect(await within(await panel()).findByText(/평소보다 오래 걸리고 있습니다/)).toBeVisible()
     expect(await panel()).toHaveTextContent('요약하는 중')
+  })
+
+  it('상태 조회가 실패하면 오류를 표시하고, 다시 시도할 수 있다', async () => {
+    server.use(
+      http.get('/api/consultations/45/summary-job', () => problem(500, '일시적인 오류가 발생했습니다.')),
+    )
+    const { user } = renderApp(PATH)
+    const retry = await within(await panel()).findByRole('button', { name: '다시 시도' })
+
+    server.resetHandlers()
+    await user.click(retry)
+
+    await waitFor(() => expect(retry).not.toBeInTheDocument())
+  })
+
+  it('화면을 여는 사이에 작업이 끝나 이전 요약을 받았으면 새 요약을 다시 조회한다', async () => {
+    let calls = 0
+    server.use(
+      http.get('/api/consultations/45/summary', () => {
+        calls += 1
+        return calls > 1 ? HttpResponse.json(SUMMARY) : problem(404, '아직 요약이 없습니다.')
+      }),
+    )
+    respondJob(job('SUCCEEDED'))
+    renderApp(PATH)
+
     expect(await screen.findByText('새 요약')).toBeVisible()
   })
 
-  it('먼저 시작한 조회가 늦게 끝나도 새 요약을 유지한다', async () => {
+  it('이미 끝난 작업의 요약을 받았으면 다시 조회하지 않는다', async () => {
+    let calls = 0
+    server.use(
+      http.get('/api/consultations/45/summary', () => {
+        calls += 1
+        return HttpResponse.json(SUMMARY)
+      }),
+    )
+    respondJob(job('SUCCEEDED', '2026-12-01T01:29:00Z'))
+    renderApp(PATH)
+
+    expect(await screen.findByText('새 요약')).toBeVisible()
+    await act(() => delay(100))
+    expect(calls).toBe(1)
+  })
+
+  it('먼저 시작한 요약 조회가 늦게 끝나도 새 요약을 유지한다', async () => {
     const { router, user } = renderApp(PATH)
     await within(await panel()).findByRole('button', { name: 'AI 요약' })
     await act(() => router.navigate('/'))
+    let calls = 0
     server.use(
       http.get('/api/consultations/45/summary', async () => {
-        await delay(200)
+        calls += 1
+        if (calls > 1) return HttpResponse.json(SUMMARY)
+        await delay(300)
         return problem(404, '아직 요약이 없습니다.')
       }),
-      http.post('/api/consultations/45/summary', () => HttpResponse.json(SUMMARY)),
     )
     await act(() => router.navigate(PATH))
 
     await user.click(await within(await panel()).findByRole('button', { name: 'AI 요약' }))
     expect(await screen.findByText('새 요약')).toBeVisible()
-    await act(() => delay(300))
+    await act(() => delay(400))
 
     expect(screen.getByText('새 요약')).toBeVisible()
   })

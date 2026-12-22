@@ -1,6 +1,6 @@
 # 데이터 모델
 
-상담 이력과 AI 요약을 저장하는 테이블 구조를 정리한 문서다.
+상담 이력과 AI 요약, 요약 작업을 저장하는 테이블 구조를 정리한 문서다.
 DDL이 기준이다. DBMS는 PostgreSQL 18이고, DDL은 [`docker/postgres/init.sql`](../docker/postgres/init.sql)에 있다.
 
 ---
@@ -16,6 +16,10 @@ DDL이 기준이다. DBMS는 PostgreSQL 18이고, DDL은 [`docker/postgres/init.
   - [2.1. 컬럼](#21-컬럼)
   - [2.2. 코드 값](#22-코드-값)
   - [2.3. 인덱스](#23-인덱스)
+- [3. 요약 작업](#3-요약-작업)
+  - [3.1. 컬럼](#31-컬럼)
+  - [3.2. 코드 값](#32-코드-값)
+  - [3.3. 인덱스](#33-인덱스)
 
 ---
 
@@ -23,28 +27,44 @@ DDL이 기준이다. DBMS는 PostgreSQL 18이고, DDL은 [`docker/postgres/init.
 
 ```mermaid
 erDiagram
-    consultation ||--o| consultation_summary : "AI 요약"
+    consultation ||--o{ consultation_summary : "AI 요약"
+    consultation ||--o{ summary_job : "요약 작업"
 
     consultation {
-        bigint id PK "NOT NULL, 상담 ID"
-        varchar(50) customer_name "NOT NULL, 고객명"
-        varchar(20) customer_phone "NOT NULL, 연락처"
-        varchar(20) type "NOT NULL, 상담 유형"
-        text content "NOT NULL, 상담 내용"
-        varchar(20) status "NOT NULL, 처리 상태"
-        timestamptz consulted_at "NOT NULL, 상담 일시"
-        timestamptz created_at "NOT NULL, 등록 일시"
-        timestamptz updated_at "NOT NULL, 수정 일시"
-        integer version "NOT NULL, 수정 버전"
+        bigint id PK "상담 ID"
+        varchar(50) customer_name "고객명"
+        varchar(20) customer_phone "연락처"
+        varchar(20) type "상담 유형"
+        text content "상담 내용"
+        varchar(20) status "처리 상태"
+        timestamptz consulted_at "상담 일시"
+        timestamptz created_at "등록 일시"
+        timestamptz updated_at "수정 일시"
+        integer version "수정 버전"
     }
 
     consultation_summary {
-        bigint consultation_id PK, FK "NOT NULL, 상담 ID"
-        text summary "NOT NULL, 요약"
-        varchar(20) category "NOT NULL, 카테고리"
-        varchar(20) sentiment "NOT NULL, 고객 감정"
-        varchar(100) model "NOT NULL, 생성 모델"
-        timestamptz created_at "NOT NULL, 생성 일시"
+        bigint id PK "요약 ID"
+        bigint consultation_id FK "상담 ID"
+        text summary "요약"
+        varchar(20) category "카테고리"
+        varchar(20) sentiment "고객 감정"
+        varchar(20) provider "호출 경로"
+        varchar(100) model "생성 모델"
+        bytea content_hash "상담 내용 해시"
+        timestamptz created_at "생성 일시"
+    }
+
+    summary_job {
+        bigint id PK "작업 ID"
+        bigint consultation_id FK "상담 ID"
+        varchar(20) status "작업 상태"
+        integer attempts "가져간 횟수"
+        varchar(30) failure_reason "마지막 실패 원인"
+        timestamptz run_after "실행할 수 있는 일시"
+        timestamptz started_at "처리 시작 일시"
+        timestamptz finished_at "끝난 일시"
+        timestamptz created_at "요청 일시"
     }
 ```
 
@@ -56,18 +76,18 @@ erDiagram
 
 ### 1.1. 컬럼
 
-| 컬럼 | 타입 | 기본값 | 설명 |
-|---|---|---|---|
-| id | bigint | identity | PK |
-| customer_name | varchar(50) | | 고객명. 공백만 입력 불가 |
-| customer_phone | varchar(20) | | 연락처. 숫자 8~15자리. 하이픈은 애플리케이션에서 제거해 저장 |
-| type | varchar(20) | | 상담 유형 |
-| content | text | | 상담 내용. 공백만 입력 불가. 최대 10,000자 |
-| status | varchar(20) | RECEIVED | 처리 상태 |
-| consulted_at | timestamptz | | 실제 상담한 일시. 상담사가 입력하고, 애플리케이션에서 분 단위로 잘라 저장. 2000-01-01 0시(한국 시간) 이후 |
-| created_at | timestamptz | now() | 시스템에 등록된 일시 |
-| updated_at | timestamptz | now() | 마지막 수정 일시. 애플리케이션에서 갱신 |
-| version | integer | 0 | 수정 버전. 수정할 때마다 애플리케이션에서 1씩 올려 동시 수정을 감지 |
+| 컬럼명 | 의미 | 타입 | 키 | NULL 허용 | 기본값 | 설명 |
+|---|---|---|---|---|---|---|
+| id | 상담 ID | bigint | PK | N | identity | |
+| customer_name | 고객명 | varchar(50) | | N | | 공백만 입력 불가 |
+| customer_phone | 연락처 | varchar(20) | | N | | 숫자 8~15자리. 하이픈은 애플리케이션에서 제거해 저장 |
+| type | 상담 유형 | varchar(20) | | N | | [코드 값](#12-코드-값) |
+| content | 상담 내용 | text | | N | | 공백만 입력 불가. 최대 10,000자 |
+| status | 처리 상태 | varchar(20) | | N | RECEIVED | [코드 값](#12-코드-값) |
+| consulted_at | 상담 일시 | timestamptz | | N | | 실제 상담한 일시. 상담사가 입력하고, 애플리케이션에서 분 단위로 잘라 저장. 2000-01-01 0시(한국 시간) 이후 |
+| created_at | 등록 일시 | timestamptz | | N | now() | 시스템에 등록된 일시 |
+| updated_at | 수정 일시 | timestamptz | | N | now() | 마지막 수정 일시. 애플리케이션에서 갱신 |
+| version | 수정 버전 | integer | | N | 0 | 수정할 때마다 애플리케이션에서 1씩 올려 동시 수정을 감지 |
 
 ### 1.2. 코드 값
 
@@ -94,18 +114,21 @@ erDiagram
 
 ## 2. 상담 AI 요약
 
-테이블명은 `consultation_summary`다. 상담 1건에 요약은 없거나 1건이고, 상담을 삭제하면 요약도 함께 삭제된다.
+테이블명은 `consultation_summary`다. 상담 1건에 요약은 없거나 여러 건이다. 요약할 때마다 새 행을 추가하고, `id`가 가장 큰 행이 현재 요약이다. 상담을 삭제하면 요약도 함께 삭제된다.
 
 ### 2.1. 컬럼
 
-| 컬럼 | 타입 | 기본값 | 설명 |
-|---|---|---|---|
-| consultation_id | bigint | | PK, FK(consultation.id) |
-| summary | text | | 3줄 이내 요약. 줄 수는 애플리케이션에서 검증 |
-| category | varchar(20) | | AI가 분류한 카테고리 |
-| sentiment | varchar(20) | | 고객 감정 |
-| model | varchar(100) | | 요약을 생성한 모델명. Mock이면 `mock` |
-| created_at | timestamptz | now() | 생성 일시. 재요약하면 갱신 |
+| 컬럼명 | 의미 | 타입 | 키 | NULL 허용 | 기본값 | 설명 |
+|---|---|---|---|---|---|---|
+| id | 요약 ID | bigint | PK | N | identity | |
+| consultation_id | 상담 ID | bigint | FK | N | | consultation.id 참조. 상담을 삭제하면 함께 삭제 |
+| summary | 요약 | text | | N | | 3줄 이내. 공백만 저장 불가. 줄 수는 애플리케이션에서 검증 |
+| category | 카테고리 | varchar(20) | | N | | AI가 분류한 값. [코드 값](#22-코드-값) |
+| sentiment | 고객 감정 | varchar(20) | | N | | AI가 분류한 값. [코드 값](#22-코드-값) |
+| provider | 호출 경로 | varchar(20) | | N | | 요약을 생성할 때 호출한 경로. [코드 값](#22-코드-값) |
+| model | 생성 모델 | varchar(100) | | N | | 요약을 생성한 모델명. Mock이면 `mock` |
+| content_hash | 상담 내용 해시 | bytea | | N | | 요약에 쓴 상담 내용의 SHA-256 해시(32바이트). 요약한 뒤 상담 내용이 바뀌었는지 확인하는 데 사용 |
+| created_at | 생성 일시 | timestamptz | | N | now() | |
 
 ### 2.2. 코드 값
 
@@ -113,9 +136,47 @@ erDiagram
 |---|---|
 | category | BILLING(요금), QUALITY(품질), CANCELLATION(해지), ETC(기타) |
 | sentiment | POSITIVE(긍정), NEUTRAL(중립), NEGATIVE(부정) |
+| provider | ANTHROPIC(Anthropic API), MOCK(가짜 요약) |
 
 ### 2.3. 인덱스
 
 | 인덱스 | 컬럼 | 용도 |
 |---|---|---|
-| consultation_summary_pkey | consultation_id | PK. 상담별 요약 조회, 중복 저장 방지 |
+| consultation_summary_pkey | id | PK |
+| idx_consultation_summary_latest | consultation_id, id DESC | 상담별 현재 요약 조회, 상담을 삭제할 때 요약 찾기 |
+
+---
+
+## 3. 요약 작업
+
+테이블명은 `summary_job`이다. 요약을 요청할 때마다 한 행을 추가하고, 백엔드의 워커가 가져가 처리한다. 상담 1건에 진행 중인 작업(`PENDING`, `RUNNING`)은 하나뿐이다. 상담을 삭제하면 작업도 함께 삭제된다.
+
+### 3.1. 컬럼
+
+| 컬럼명 | 의미 | 타입 | 키 | NULL 허용 | 기본값 | 설명 |
+|---|---|---|---|---|---|---|
+| id | 작업 ID | bigint | PK | N | identity | |
+| consultation_id | 상담 ID | bigint | FK | N | | consultation.id 참조. 상담을 삭제하면 함께 삭제 |
+| status | 작업 상태 | varchar(20) | | N | PENDING | [코드 값](#32-코드-값) |
+| attempts | 가져간 횟수 | integer | | N | 0 | 워커가 가져간 횟수. 결과를 저장할 때 아직 자기 작업인지 확인하는 데도 사용 |
+| failure_reason | 마지막 실패 원인 | varchar(30) | | Y | | 실패한 적이 없거나 성공했으면 NULL. [코드 값](#32-코드-값) |
+| run_after | 실행할 수 있는 일시 | timestamptz | | N | now() | 이 시각이 지나면 실행. 재시도할 때 뒤로 미룸 |
+| started_at | 처리 시작 일시 | timestamptz | | Y | | 마지막으로 처리를 시작한 일시. 멈춘 작업을 찾는 데 사용. 시작 전이면 NULL |
+| finished_at | 끝난 일시 | timestamptz | | Y | | 성공하거나 실패한 일시. 끝나기 전이면 NULL |
+| created_at | 요청 일시 | timestamptz | | N | now() | |
+
+### 3.2. 코드 값
+
+| 컬럼 | 값 |
+|---|---|
+| status | PENDING(대기), RUNNING(처리 중), SUCCEEDED(성공), FAILED(실패) |
+| failure_reason | CONNECTION(연결 오류, 시간 초과), RATE_LIMITED(호출 한도 초과), PROVIDER_ERROR(LLM API 오류), REQUEST_REJECTED(설정이나 요청 오류), UNFINISHED_ANSWER(거절되거나 잘린 답), INVALID_ANSWER(형식이 맞지 않거나 검증 실패), ABANDONED(서버가 거듭 멈춤), UNEXPECTED(예상하지 못한 오류) |
+
+### 3.3. 인덱스
+
+| 인덱스 | 컬럼 | 용도 |
+|---|---|---|
+| summary_job_pkey | id | PK |
+| uk_summary_job_active | consultation_id (진행 중인 행만) | UNIQUE. 상담마다 진행 중인 작업을 하나로 제한 |
+| idx_summary_job_runnable | run_after, id (진행 중인 행만) | 워커가 처리할 작업 찾기 |
+| idx_summary_job_latest | consultation_id, id DESC | 상담의 최근 작업 조회, 상담을 삭제할 때 작업 찾기 |

@@ -1,5 +1,5 @@
 import type { ConsultationDetail, ConsultationRequest } from '@/features/consultations/types'
-import type { Summary } from '@/features/summary/types'
+import type { Summary, SummaryJob } from '@/features/summary/types'
 
 const NAMES = ['김민수', '이서연', '박지훈', '최유진', '정하늘', '남궁민', 'Alex Kim']
 const TYPES = ['INQUIRY', 'COMPLAINT', 'REQUEST', 'ETC'] as const
@@ -14,14 +14,20 @@ const MINUTE = 60_000
 
 export const SEED_COUNT = 45
 
-export const store: { consultations: ConsultationDetail[]; summaries: Map<number, Summary> } = {
+export const store: {
+  consultations: ConsultationDetail[]
+  summaries: Map<number, { summary: Summary; content: string }>
+  summaryJobs: Map<number, SummaryJob>
+} = {
   consultations: [],
   summaries: new Map(),
+  summaryJobs: new Map(),
 }
 
 export function resetStore() {
   const now = Math.floor(Date.now() / MINUTE) * MINUTE
   store.summaries.clear()
+  store.summaryJobs.clear()
   store.consultations = Array.from({ length: SEED_COUNT }, (_, index) => {
     const consultedTime = now - (index + 1) * 197 * MINUTE
     const createdAt = new Date(consultedTime + (index % 4 === 3 ? 600 : 12) * MINUTE).toISOString()

@@ -14,6 +14,13 @@ export const SENTIMENT_LABELS = {
 export type SummaryCategory = keyof typeof CATEGORY_LABELS
 export type SummarySentiment = keyof typeof SENTIMENT_LABELS
 
+export type SummaryJob = {
+  id: number
+  consultationId: number
+  status: 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED'
+  createdAt: string
+}
+
 export type Summary = {
   consultationId: number
   summary: string
@@ -21,4 +28,5 @@ export type Summary = {
   sentiment: SummarySentiment
   model: string
   createdAt: string
+  contentChanged: boolean
 }

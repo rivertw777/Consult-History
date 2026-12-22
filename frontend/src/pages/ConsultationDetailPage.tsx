@@ -1,5 +1,5 @@
 import { ArrowLeft, Pencil } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/Button'
@@ -9,6 +9,7 @@ import { NotFound } from '@/components/NotFound'
 import { consultationDetailQuery, useUpdateConsultation } from '@/features/consultations/api/consultationApi'
 import { ConsultationForm } from '@/features/consultations/components/ConsultationForm'
 import { ConsultationView } from '@/features/consultations/components/ConsultationView'
+import { summaryQuery } from '@/features/summary/api/summaryApi'
 import { SummaryPanel } from '@/features/summary/components/SummaryPanel'
 import { ApiError } from '@/lib/apiClient'
 import { toDateTimeInput } from '@/lib/dateTime'
@@ -29,6 +30,7 @@ function ConsultationDetailContent({ id }: { id: number }) {
   const navigate = useNavigate()
   const { data: consultation, error, isFetching, refetch } = useQuery(consultationDetailQuery(id))
   const updateConsultation = useUpdateConsultation(id)
+  const queryClient = useQueryClient()
   const headingRef = useRef<HTMLHeadingElement>(null)
   // 폼을 연 동안 다시 불러온 version을 보내면 다른 사람의 수정을 덮어쓴다
   const [editingVersion, setEditingVersion] = useState<number | null>(null)
@@ -56,7 +58,10 @@ function ConsultationDetailContent({ id }: { id: number }) {
 
   function cancelEditing() {
     // 응답이 끊긴 저장은 서버에 반영됐을 수 있어 409가 아니어도 다시 조회한다
-    if (updateConsultation.isError) void refetch()
+    if (updateConsultation.isError) {
+      void refetch()
+      void queryClient.invalidateQueries({ queryKey: summaryQuery(id).queryKey })
+    }
     updateConsultation.reset()
     changeMode(null)
   }
@@ -79,7 +84,7 @@ function ConsultationDetailContent({ id }: { id: number }) {
           <ErrorMessage message={error.message} onRetry={() => void refetch()} isRetrying={isFetching} />
         </div>
       )}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <section
           aria-label="상담 상세"
           className={`border-line bg-surface rounded-2xl border p-6 ${
@@ -98,6 +103,7 @@ function ConsultationDetailContent({ id }: { id: number }) {
               defaultValues={{ ...consultation, consultedAt: toDateTimeInput(consultation.consultedAt) }}
               onSubmit={async (request) => {
                 await updateConsultation.mutateAsync({ ...request, version: editingVersion })
+                void queryClient.invalidateQueries({ queryKey: summaryQuery(id).queryKey })
                 changeMode(null)
               }}
               onCancel={cancelEditing}

@@ -33,9 +33,14 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SUMMARY_CLIENT: ${SUMMARY_CLIENT:-mock}
+      SUMMARY_MODEL: ${SUMMARY_MODEL:-claude-haiku-5-5}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy
+    # 처리 중인 요약을 끝낼 시간. 백엔드의 종료 대기 시간 40초보다 길어야 한다
+    stop_grace_period: 50s
     healthcheck:
       test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
       interval: 2s
