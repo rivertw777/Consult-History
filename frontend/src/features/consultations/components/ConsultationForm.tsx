@@ -19,13 +19,15 @@ export function ConsultationForm({ defaultValues, onSubmit, onCancel }: Consulta
     register,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<ConsultationFormInput, unknown, ConsultationRequest>({
     resolver: zodResolver(consultationSchema),
     defaultValues,
   })
 
   const submit = handleSubmit(async (request) => {
+    // 수정 버튼을 더블클릭하면 두 번째 클릭이 저장 버튼에 떨어질 수 있다
+    if (!isDirty) return onCancel()
     try {
       await onSubmit(request)
     } catch (error) {

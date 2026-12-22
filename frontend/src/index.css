@@ -31,7 +31,8 @@
     @apply bg-surface text-ink text-sm break-keep antialiased;
   }
 
-  h1 {
+  h1,
+  h2 {
     color: var(--color-heading);
   }
 

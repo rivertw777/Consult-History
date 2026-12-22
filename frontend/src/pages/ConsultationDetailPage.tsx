@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Pencil } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
@@ -9,7 +9,6 @@ import { NotFound } from '@/components/NotFound'
 import { consultationDetailQuery, useUpdateConsultation } from '@/features/consultations/api/consultationApi'
 import { ConsultationForm } from '@/features/consultations/components/ConsultationForm'
 import { ConsultationView } from '@/features/consultations/components/ConsultationView'
-import type { ConsultationDetail } from '@/features/consultations/types'
 import { SummaryPanel } from '@/features/summary/components/SummaryPanel'
 import { ApiError } from '@/lib/apiClient'
 import { toDateTimeInput } from '@/lib/dateTime'
@@ -29,6 +28,9 @@ function ConsultationDetailContent({ id }: { id: number }) {
   const { state } = useLocation()
   const navigate = useNavigate()
   const { data: consultation, error, isFetching, refetch } = useQuery(consultationDetailQuery(id))
+  const updateConsultation = useUpdateConsultation(id)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const [isEditing, setIsEditing] = useState(false)
 
   function goBackToList(event: MouseEvent) {
     const opensNewTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
@@ -44,37 +46,6 @@ function ConsultationDetailContent({ id }: { id: number }) {
     return error ? <ErrorMessage message={error.message} onRetry={() => void refetch()} isRetrying={isFetching} /> : <Loading />
   }
 
-  return (
-    <>
-      <title>{`${consultation.customerName} | Consult History`}</title>
-      <Link
-        to={{ pathname: '/', search: state?.listSearch }}
-        onClick={goBackToList}
-        className="text-ink-muted hover:text-ink inline-flex items-center gap-1.5"
-      >
-        <ArrowLeft className="size-4" />
-        목록으로
-      </Link>
-      {error && (
-        <div className="mt-3">
-          <ErrorMessage message={error.message} onRetry={() => void refetch()} isRetrying={isFetching} />
-        </div>
-      )}
-      <div className="mt-3 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <ConsultationSection consultation={consultation} isFetching={isFetching} />
-        <SummaryPanel consultationId={id} />
-      </div>
-    </>
-  )
-}
-
-type ConsultationSectionProps = { consultation: ConsultationDetail; isFetching: boolean }
-
-function ConsultationSection({ consultation, isFetching }: ConsultationSectionProps) {
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const [isEditing, setIsEditing] = useState(false)
-  const updateConsultation = useUpdateConsultation(consultation.id)
-
   function changeMode(editing: boolean) {
     setIsEditing(editing)
     // 누른 버튼이 화면에서 사라져 포커스를 잃는다
@@ -82,29 +53,60 @@ function ConsultationSection({ consultation, isFetching }: ConsultationSectionPr
   }
 
   return (
-    <section aria-label="상담 상세" className="border-line bg-surface rounded-2xl border p-6">
-      <div className="mb-6 flex min-h-9 items-center justify-between gap-4">
-        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-extrabold tracking-tight wrap-anywhere">
-          {isEditing ? '상담 수정' : consultation.customerName}
-        </h1>
-        {!isEditing && (
-          <Button disabled={isFetching} onClick={() => changeMode(true)}>
-            수정
-          </Button>
-        )}
+    <>
+      <title>{`${consultation.customerName} | Consult History`}</title>
+      <div className="mb-5 flex h-10 items-center">
+        <Link
+          to={{ pathname: '/', search: state?.listSearch }}
+          onClick={goBackToList}
+          className="text-heading hover:text-accent inline-flex items-center gap-2 text-2xl font-extrabold tracking-tight"
+        >
+          <ArrowLeft className="size-6" />
+          목록으로
+        </Link>
       </div>
-      {isEditing ? (
-        <ConsultationForm
-          defaultValues={{ ...consultation, consultedAt: toDateTimeInput(consultation.consultedAt) }}
-          onSubmit={async (request) => {
-            await updateConsultation.mutateAsync(request)
-            changeMode(false)
-          }}
-          onCancel={() => changeMode(false)}
-        />
-      ) : (
-        <ConsultationView consultation={consultation} />
+      {error && (
+        <div className="mb-5">
+          <ErrorMessage message={error.message} onRetry={() => void refetch()} isRetrying={isFetching} />
+        </div>
       )}
-    </section>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <section
+          aria-label="상담 상세"
+          className={`border-line bg-surface rounded-2xl border p-6 ${
+            isEditing ? '' : 'flex flex-col xl:h-[calc(100dvh-7.75rem)] xl:min-h-144'
+          }`}
+        >
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className={`text-base font-bold ${isEditing ? 'mb-5' : 'sr-only focus-visible:not-sr-only focus-visible:mb-5'}`}
+          >
+            {isEditing ? '상담 수정' : '상담 상세'}
+          </h1>
+          {isEditing ? (
+            <ConsultationForm
+              defaultValues={{ ...consultation, consultedAt: toDateTimeInput(consultation.consultedAt) }}
+              onSubmit={async (request) => {
+                await updateConsultation.mutateAsync(request)
+                changeMode(false)
+              }}
+              onCancel={() => changeMode(false)}
+            />
+          ) : (
+            <>
+              <ConsultationView consultation={consultation} />
+              <div className="mt-5 flex justify-end">
+                <Button variant="primary" disabled={isFetching} onClick={() => changeMode(true)}>
+                  <Pencil className="size-4" />
+                  수정
+                </Button>
+              </div>
+            </>
+          )}
+        </section>
+        <SummaryPanel consultationId={id} />
+      </div>
+    </>
   )
 }

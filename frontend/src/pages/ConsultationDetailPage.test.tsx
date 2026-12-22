@@ -84,7 +84,7 @@ describe('상담 상세 화면', () => {
     await user.click(button('수정'))
     await user.type(screen.getByLabelText('고객명'), '아님')
     await user.click(button('취소'))
-    expect(screen.getByRole('heading', { name: '김민수' })).toBeVisible()
+    expect(screen.getByText('김민수')).toBeVisible()
 
     await user.click(button('수정'))
     expect(screen.getByLabelText('고객명')).toHaveValue('김민수')
@@ -95,10 +95,23 @@ describe('상담 상세 화면', () => {
     await detail()
 
     await user.click(button('수정'))
+    await user.type(screen.getByLabelText('고객명'), '님')
     await user.click(button('저장'))
 
     expect(button('취소')).toBeDisabled()
-    expect(await screen.findByRole('heading', { name: '김민수' })).toBeVisible()
+    expect(await screen.findByText('김민수님')).toBeVisible()
+  })
+
+  it('바꾼 값 없이 저장하면 요청을 보내지 않고 상세 보기로 돌아간다', async () => {
+    const before = { ...findConsultation(45)! }
+    const { user } = renderApp(PATH)
+    await detail()
+
+    await user.click(button('수정'))
+    await user.click(button('저장'))
+
+    await waitFor(() => expect(button('수정')).toBeVisible())
+    expect(findConsultation(45)).toEqual(before)
   })
 
   it('수정을 시작하거나 끝내면 포커스를 제목으로 옮긴다', async () => {
@@ -107,13 +120,16 @@ describe('상담 상세 화면', () => {
 
     await user.click(button('수정'))
     expect(screen.getByRole('heading', { name: '상담 수정' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByLabelText('고객명')).toHaveFocus()
 
     await user.click(button('취소'))
-    expect(screen.getByRole('heading', { name: '김민수' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: '상담 상세' })).toHaveFocus()
 
     await user.click(button('수정'))
+    await user.type(screen.getByLabelText('고객명'), '님')
     await user.click(button('저장'))
-    await waitFor(() => expect(screen.getByRole('heading', { name: '김민수' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('heading', { name: '상담 상세' })).toHaveFocus())
   })
 
   it('저장에 실패하면 메시지를 표시하고 수정하던 값을 유지한다', async () => {
@@ -165,7 +181,7 @@ describe('이미 본 상담을 다시 열 때', () => {
     await user.type(screen.getByLabelText('고객명'), '님')
     await user.click(button('저장'))
 
-    expect(await screen.findByRole('heading', { name: '김민수님' })).toBeVisible()
+    expect(await screen.findByText('김민수님')).toBeVisible()
     expect(findConsultation(45)).toMatchObject({ status: 'COMPLETED', content: '다른 상담사가 고침' })
   })
 
