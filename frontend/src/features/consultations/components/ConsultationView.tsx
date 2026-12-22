@@ -30,9 +30,11 @@ export function ConsultationView({ consultation }: { consultation: ConsultationD
         </div>
       </div>
       <h2 className="border-line mt-6 mb-3 border-t pt-6 text-base font-bold">상담 내용</h2>
-      <p className="max-h-[60dvh] min-h-40 overflow-y-auto leading-6 wrap-anywhere whitespace-pre-wrap xl:max-h-none xl:min-h-0 xl:flex-1">
-        {consultation.content}
-      </p>
+      {/* Safari는 스크롤 영역에 포커스를 주지 않아 키보드로 스크롤할 수 없다 */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+      <section aria-label="상담 내용" tabIndex={0} className="max-h-[60dvh] min-h-40 overflow-y-auto xl:max-h-none xl:min-h-0 xl:flex-1">
+        <p className="leading-6 wrap-anywhere whitespace-pre-wrap">{consultation.content}</p>
+      </section>
     </>
   )
 }

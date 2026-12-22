@@ -55,9 +55,6 @@ function ConsultationDetailContent({ id }: { id: number }) {
   return (
     <>
       <title>{`${consultation.customerName} | Consult History`}</title>
-      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-        {isEditing ? '상담 수정' : '상담 상세'}
-      </h1>
       <div className="mb-5 flex h-10 items-center">
         <Link
           to={{ pathname: '/', search: state?.listSearch }}
@@ -80,6 +77,13 @@ function ConsultationDetailContent({ id }: { id: number }) {
             isEditing ? '' : 'flex flex-col xl:h-[calc(100dvh-7.75rem)] xl:min-h-144'
           }`}
         >
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className={`text-base font-bold ${isEditing ? 'mb-5' : 'sr-only focus-visible:not-sr-only focus-visible:mb-5'}`}
+          >
+            {isEditing ? '상담 수정' : '상담 상세'}
+          </h1>
           {isEditing ? (
             <ConsultationForm
               defaultValues={{ ...consultation, consultedAt: toDateTimeInput(consultation.consultedAt) }}
