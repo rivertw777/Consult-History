@@ -12,12 +12,33 @@
                   consulted_at, created_at, updated_at
     </select>
 
+    <sql id="sortColumn">
+        <choose>
+            <when test="request.sort.byCreatedAt">created_at</when>
+            <otherwise>consulted_at</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="sortDirection">
+        <choose>
+            <when test="request.sort.ascending">ASC</when>
+            <otherwise>DESC</otherwise>
+        </choose>
+    </sql>
+
     <select id="search" resultType="com.consulthistory.consultation.domain.Consultation">
         SELECT id, customer_name, customer_phone, type, status, consulted_at, created_at, updated_at
         FROM consultation
         <where>
             <!-- OR로 풀어 쓰면 인덱스에서 커서 위치를 바로 찾지 못한다 -->
-            <if test="cursor != null">AND (consulted_at, id) &lt; (#{cursor.consultedAt}, #{cursor.id})</if>
+            <if test="cursor != null">
+                AND (<include refid="sortColumn"/>, id)
+                <choose>
+                    <when test="request.sort.ascending">&gt;</when>
+                    <otherwise>&lt;</otherwise>
+                </choose>
+                (#{cursor.sortedAt}, #{cursor.id})
+            </if>
             <if test="request.type != null">AND type = #{request.type}</if>
             <if test="request.status != null">AND status = #{request.status}</if>
             <!-- pg_bigm은 ILIKE를 지원하지 않아 인덱스와 검색어를 모두 소문자로 맞춘다 -->
@@ -25,7 +46,7 @@
                 AND lower(customer_name) LIKE likequery(lower(#{request.customerName}))
             </if>
         </where>
-        ORDER BY consulted_at DESC, id DESC
+        ORDER BY <include refid="sortColumn"/> <include refid="sortDirection"/>, id <include refid="sortDirection"/>
         LIMIT #{request.size} + 1
     </select>
 

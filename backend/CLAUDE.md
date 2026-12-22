@@ -41,5 +41,5 @@ Run from the repo root with Docker running. `make` targets are in the root `CLAU
 
 1. Follow the checklist in `layered-architecture`, and add tests in the same change.
 2. While working, run the affected test class. Before finishing, run `make test-backend`.
-3. When an endpoint changes, run `make build-backend` and call it once for real.
+3. When an endpoint changes, run `make start` and call it once for real.
    Delete the rows you created.

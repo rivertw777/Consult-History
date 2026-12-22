@@ -19,3 +19,15 @@ jobs:
           java-version: 25
           cache: gradle
       - run: make test-backend
+
+  test-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: make test-frontend
+      - run: npm --prefix frontend run build

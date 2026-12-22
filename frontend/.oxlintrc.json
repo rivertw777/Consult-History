@@ -1,0 +1,49 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc", "jsx-a11y"],
+  "ignorePatterns": ["public/mockServiceWorker.js"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "react/no-danger": "error",
+    "no-restricted-globals": ["error", { "name": "fetch", "message": "Use request() in @/lib/apiClient." }]
+  },
+  "overrides": [
+    {
+      "files": ["src/lib/apiClient.ts"],
+      "rules": { "no-restricted-globals": "off" }
+    },
+    {
+      "files": ["src/components/**", "src/lib/**", "src/features/*/*"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "regex": "^@/(app|pages|features|mocks|test)(/|$)", "message": "Breaks the dependency direction in feature-architecture." },
+          { "regex": "(^|/)\\.\\.(/|$)", "message": "Import across folders with @/." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/features/*/*/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "regex": "^@/(app|pages|features|mocks|test)(/|$)", "message": "Breaks the dependency direction in feature-architecture." },
+          { "regex": "(^|/)\\.\\./\\.\\.(/|$)", "message": "Relative imports stay inside the feature." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/pages/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "regex": "^@/(app|mocks|test)(/|$)", "message": "Breaks the dependency direction in feature-architecture." },
+          { "regex": "(^|/)\\.\\.(/|$)", "message": "Import across folders with @/." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/**/*.test.{ts,tsx}"],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ]
+}

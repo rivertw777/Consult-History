@@ -12,11 +12,9 @@ measure_even() {
     query "$1-even-COMPLAINT" type.sql type=COMPLAINT
     query "$1-even-COMPLETED" status.sql status=COMPLETED
     query "$1-even-RECEIVED" status.sql status=RECEIVED
-    query "$1-even-COMPLAINT-RECEIVED" both.sql type=COMPLAINT status=RECEIVED
 }
 measure_few() {
     query "$1-few-RECEIVED" status.sql status=RECEIVED
-    query "$1-few-COMPLAINT-RECEIVED" both.sql type=COMPLAINT status=RECEIVED
 }
 measure_write() {
     bench "$1-insert" ../002-customer-name-search/insert.sql
@@ -24,6 +22,8 @@ measure_write() {
     sql -c "DELETE FROM consultation WHERE content = '성능 측정용 상담'"
 }
 
+# 남겨 두면 상태 인덱스가 없는 경우에도 이 인덱스로 접수 상담을 찾는다
+sql -c 'DROP INDEX IF EXISTS idx_consultation_status_created_at'
 drop_index
 measure_even none
 measure_write none

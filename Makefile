@@ -1,18 +1,24 @@
 COMPOSE := docker compose -f docker/compose.yaml
 
-.PHONY: test-backend start stop build-backend reset-db
+.PHONY: test-backend test-frontend start stop reset-db
 
 test-backend:
 	backend/gradlew -p backend test
 
-start: test-backend
+test-frontend:
+	npm --prefix frontend ci
+	npm --prefix frontend run lint
+	npm --prefix frontend run typecheck
+	npm --prefix frontend test
+
+start: docker/.env
 	$(COMPOSE) up -d --build --wait
+
+docker/.env:
+	cp docker/.env.example docker/.env
 
 stop:
 	$(COMPOSE) down
-
-build-backend: test-backend
-	$(COMPOSE) up -d --build --wait backend
 
 reset-db:
 	$(COMPOSE) down -v

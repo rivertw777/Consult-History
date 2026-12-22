@@ -79,12 +79,14 @@ erDiagram
 | 인덱스 | 컬럼 | 용도 |
 |---|---|---|
 | consultation_pkey | id | PK. 상세 조회 |
-| idx_consultation_consulted_at | consulted_at DESC, id DESC | 목록 최신순 정렬과 키셋 페이징 |
-| idx_consultation_status_consulted_at | status, consulted_at DESC, id DESC | 처리 상태별 최신순 조회 |
+| idx_consultation_consulted_at | consulted_at DESC, id DESC | 목록 상담 일시순 정렬과 키셋 페이징 |
+| idx_consultation_created_at | created_at DESC, id DESC | 목록 등록 일시순 정렬과 키셋 페이징 |
+| idx_consultation_status_consulted_at | status, consulted_at DESC, id DESC | 처리 상태별 상담 일시순 조회 |
+| idx_consultation_status_created_at | status, created_at DESC, id DESC | 처리 상태별 등록 일시순 조회 |
 | idx_consultation_customer_name_bigm | lower(customer_name) (GIN, `pg_bigm`) | 고객명 부분 검색. 대소문자 무시 |
 | uk_consultation_duplicate | customer_phone, consulted_at, customer_name, type | UNIQUE. 같은 상담의 중복 등록 방지 |
 
-목록은 앞 페이지의 마지막 상담 다음부터 읽는 키셋 방식으로 페이징한다. 상담 일시가 같은 건이 있으면 페이지를 넘길 때 중복되거나 빠질 수 있어 정렬 조건에 id를 포함했다.
+목록은 앞 페이지의 마지막 상담 다음부터 읽는 키셋 방식으로 페이징한다. 정렬 기준 일시가 같은 건이 있으면 페이지를 넘길 때 중복되거나 빠질 수 있어 정렬 조건에 id를 포함했다.
 
 ---
 

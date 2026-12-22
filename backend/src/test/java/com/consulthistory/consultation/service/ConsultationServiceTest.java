@@ -10,6 +10,7 @@ import com.consulthistory.consultation.dto.ConsultationCursor;
 import com.consulthistory.consultation.dto.ConsultationDetailResponse;
 import com.consulthistory.consultation.dto.ConsultationListItemResponse;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
+import com.consulthistory.consultation.dto.ConsultationSort;
 import com.consulthistory.consultation.exception.ConsultationExceptionCase;
 import com.consulthistory.consultation.mapper.ConsultationMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -103,7 +104,7 @@ class ConsultationServiceTest {
     class Search {
 
         private static final ConsultationSearchRequest FIRST_PAGE =
-                new ConsultationSearchRequest(null, 2, null, null, null);
+                new ConsultationSearchRequest(null, 2, null, null, null, null);
 
         @Nested
         @DisplayName("페이지 크기보다 많이 조회됐을 때")
@@ -124,6 +125,25 @@ class ConsultationServiceTest {
                 assertThat(response).isEqualTo(new PageResponse<>(
                         List.of(ConsultationListItemResponse.from(first), ConsultationListItemResponse.from(last)),
                         "MjAyNi0xMi0wMVQxMDozMCswOTowMF8y"));
+            }
+
+            @Test
+            @DisplayName("등록 일시순이면 마지막 상담의 등록 일시로 다음 커서를 만든다")
+            void respondsWithCreatedAtCursor() {
+                // given
+                OffsetDateTime createdAt = OffsetDateTime.parse("2026-12-02T09:00:00.123456+09:00");
+                Consultation last = consultation(2L);
+                ReflectionTestUtils.setField(last, "createdAt", createdAt);
+                ConsultationSearchRequest request =
+                        new ConsultationSearchRequest(null, 1, null, null, null, ConsultationSort.CREATED_AT_DESC);
+                given(consultationMapper.search(null, request)).willReturn(List.of(last, consultation(1L)));
+
+                // when
+                PageResponse<ConsultationListItemResponse> response = consultationService.search(request);
+
+                // then
+                assertThat(ConsultationCursor.decode(response.nextCursor()))
+                        .isEqualTo(new ConsultationCursor(createdAt, 2L));
             }
         }
 
@@ -159,7 +179,7 @@ class ConsultationServiceTest {
                 // given
                 ConsultationCursor cursor = new ConsultationCursor(REQUEST.consultedAt(), 2L);
                 ConsultationSearchRequest request =
-                        new ConsultationSearchRequest(cursor.encode(), 2, null, null, null);
+                        new ConsultationSearchRequest(cursor.encode(), 2, null, null, null, null);
 
                 // when
                 consultationService.search(request);
@@ -174,7 +194,7 @@ class ConsultationServiceTest {
             @DisplayName("서버가 발급한 형식이 아니거나 일시가 DB 범위를 벗어나면 조회하지 않고 예외를 던진다")
             void throwsInvalidCursor(String cursor) {
                 // given
-                ConsultationSearchRequest request = new ConsultationSearchRequest(cursor, 2, null, null, null);
+                ConsultationSearchRequest request = new ConsultationSearchRequest(cursor, 2, null, null, null, null);
 
                 // when
                 Throwable thrown = catchThrowable(() -> consultationService.search(request));

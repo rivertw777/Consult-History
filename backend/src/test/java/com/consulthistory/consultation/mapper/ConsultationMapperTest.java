@@ -6,6 +6,7 @@ import com.consulthistory.consultation.domain.ConsultationStatus;
 import com.consulthistory.consultation.domain.ConsultationType;
 import com.consulthistory.consultation.dto.ConsultationCursor;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
+import com.consulthistory.consultation.dto.ConsultationSort;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -145,6 +146,34 @@ class ConsultationMapperTest {
             assertThat(result).extracting(Consultation::getId).containsExactly(first, older);
         }
 
+        @ParameterizedTest
+        @CsvSource({
+                "CONSULTED_AT_DESC, 가라다나",
+                "CONSULTED_AT_ASC,  나다라가",
+                "CREATED_AT_DESC,   라다나가",
+                "CREATED_AT_ASC,    가나다라",
+        })
+        @DisplayName("고른 일시와 방향으로 정렬하고, 커서로 한 건씩 이어 조회해도 순서가 같다")
+        void ordersBySortAcrossPages(ConsultationSort sort, String expected) {
+            // given
+            insert("가", "INQUIRY", "2026-12-04T10:30:00+09:00", "2026-12-05T09:00:00+09:00");
+            insert("나", "INQUIRY", CONSULTED_AT, "2026-12-06T09:00:00.123456+09:00");
+            insert("다", "INQUIRY", CONSULTED_AT, "2026-12-06T09:00:00.123456+09:00");
+            insert("라", "INQUIRY", "2026-12-03T10:30:00+09:00", "2026-12-07T09:00:00+09:00");
+            ConsultationSearchRequest request = new ConsultationSearchRequest(null, 1, null, null, null, sort);
+
+            // when
+            StringBuilder names = new StringBuilder();
+            List<Consultation> page = consultationMapper.search(null, request);
+            while (!page.isEmpty() && names.length() < 10) {
+                names.append(page.getFirst().getCustomerName());
+                page = consultationMapper.search(ConsultationCursor.from(page.getFirst(), sort), request);
+            }
+
+            // then
+            assertThat(names).hasToString(expected);
+        }
+
         @Test
         @DisplayName("다음 페이지가 있는지 알 수 있게 한 건 더 조회한다")
         void readsOneMoreThanSize() {
@@ -206,10 +235,15 @@ class ConsultationMapperTest {
                     .orElseThrow().getId();
         }
 
+        private void insert(String name, String type, String consultedAt, String createdAt) {
+            jdbcTemplate.update("UPDATE consultation SET created_at = ? WHERE id = ?",
+                    OffsetDateTime.parse(createdAt), insert(name, type, consultedAt));
+        }
+
         private List<Consultation> search(ConsultationCursor cursor, int size, ConsultationType type,
                                           ConsultationStatus status, String customerName) {
             return consultationMapper.search(
-                    cursor, new ConsultationSearchRequest(null, size, type, status, customerName));
+                    cursor, new ConsultationSearchRequest(null, size, type, status, customerName, null));
         }
     }
 
