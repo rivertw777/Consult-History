@@ -39,7 +39,8 @@ function ConsultationDetailContent({ id }: { id: number }) {
   }
 
   if (!consultation) {
-    if (error instanceof ApiError && error.status === 404) return <ConsultationNotFound />
+    // ID가 서버의 숫자 범위를 벗어나면 404가 아니라 400이 온다
+    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <ConsultationNotFound />
     return error ? <ErrorMessage message={error.message} onRetry={() => void refetch()} isRetrying={isFetching} /> : <Loading />
   }
 
