@@ -7,6 +7,7 @@ import com.consulthistory.consultation.domain.ConsultationType;
 import com.consulthistory.consultation.dto.ConsultationCursor;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
 import com.consulthistory.consultation.dto.ConsultationSort;
+import com.consulthistory.consultation.dto.ConsultationUpdateRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -17,6 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +34,7 @@ import java.util.concurrent.Future;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 @MybatisTest
 @Import(PostgresTestConfig.class)
@@ -63,8 +66,9 @@ class ConsultationMapperTest {
             assertThat(stored.getId()).isNotNull();
             assertThat(stored.getCreatedAt()).isNotNull().isEqualTo(stored.getUpdatedAt());
             assertThat(stored.getConsultedAt()).isEqualTo(consultation.getConsultedAt());
+            assertThat(stored.getVersion()).isZero();
             assertThat(stored).usingRecursiveComparison()
-                    .ignoringFields("id", "consultedAt", "createdAt", "updatedAt")
+                    .ignoringFields("id", "consultedAt", "createdAt", "updatedAt", "version")
                     .isEqualTo(consultation);
         }
 
@@ -137,6 +141,108 @@ class ConsultationMapperTest {
 
     @Nested
     @MybatisTest
+    @DisplayName("상담 수정")
+    class Update {
+
+        @Test
+        @DisplayName("입력 항목과 수정 일시를 바꾸고 버전을 1 올린 행을 돌려주며, 등록 일시는 그대로 둔다")
+        void returnsUpdatedRow() {
+            // given
+            Long id = insertAt("COMPLAINT", "2026-12-01T11:00:00+09:00");
+            Long other = insertAt("INQUIRY", "2026-12-01T11:00:00+09:00");
+
+            // when
+            Consultation updated = consultationMapper.update(id, new ConsultationUpdateRequest(
+                    "이영희", "0212345678", ConsultationType.REQUEST, "해지 문의",
+                    OffsetDateTime.parse("2026-12-01T09:00:00+09:00"), ConsultationStatus.COMPLETED, 0)).orElseThrow();
+
+            // then
+            assertThat(updated.getId()).isEqualTo(id);
+            assertThat(updated.getCustomerName()).isEqualTo("이영희");
+            assertThat(updated.getCustomerPhone()).isEqualTo("0212345678");
+            assertThat(updated.getType()).isEqualTo(ConsultationType.REQUEST);
+            assertThat(updated.getContent()).isEqualTo("해지 문의");
+            assertThat(updated.getConsultedAt()).isEqualTo("2026-12-01T09:00:00+09:00");
+            assertThat(updated.getStatus()).isEqualTo(ConsultationStatus.COMPLETED);
+            assertThat(updated.getCreatedAt()).isEqualTo("2026-12-01T11:00:00+09:00");
+            assertThat(updated.getUpdatedAt()).isAfter(updated.getCreatedAt());
+            assertThat(updated.getVersion()).isEqualTo(1);
+            assertThat(consultationMapper.findById(id)).get().usingRecursiveComparison().isEqualTo(updated);
+            assertThat(consultationMapper.findById(other).orElseThrow().getVersion()).isZero();
+        }
+
+        @Test
+        @DisplayName("바꾼 값이 없어도 저장하고, 완료한 상담을 처리중으로 되돌릴 수 있다")
+        void savesUnchangedValuesAndReopens() {
+            // given
+            Long id = insertAt("COMPLAINT", CONSULTED_AT);
+
+            // when
+            consultationMapper.update(id, request("COMPLAINT", ConsultationStatus.COMPLETED, 0)).orElseThrow();
+            consultationMapper.update(id, request("COMPLAINT", ConsultationStatus.COMPLETED, 1)).orElseThrow();
+            Optional<Consultation> result =
+                    consultationMapper.update(id, request("COMPLAINT", ConsultationStatus.IN_PROGRESS, 2));
+
+            // then
+            assertThat(result).get().extracting(Consultation::getStatus, Consultation::getVersion)
+                    .containsExactly(ConsultationStatus.IN_PROGRESS, 3);
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {-1, 0, 2})
+        @DisplayName("버전이 다르면 저장하지 않고 빈 결과를 돌려준다")
+        void returnsEmptyWhenVersionDiffers(int version) {
+            // given
+            Long id = insertAt("COMPLAINT", CONSULTED_AT);
+            Consultation current =
+                    consultationMapper.update(id, request("COMPLAINT", ConsultationStatus.RECEIVED, 0)).orElseThrow();
+
+            // when
+            Optional<Consultation> result =
+                    consultationMapper.update(id, request("INQUIRY", ConsultationStatus.COMPLETED, version));
+
+            // then
+            assertThat(result).isEmpty();
+            assertThat(consultationMapper.findById(id)).get().usingRecursiveComparison().isEqualTo(current);
+        }
+
+        @Test
+        @DisplayName("없는 ID면 빈 결과를 돌려준다")
+        void returnsEmptyWhenMissing() {
+            // when
+            Optional<Consultation> result =
+                    consultationMapper.update(0L, request("COMPLAINT", ConsultationStatus.COMPLETED, 0));
+
+            // then
+            assertThat(result).isEmpty();
+        }
+
+        @Test
+        @DisplayName("다른 상담과 고객명, 연락처, 유형, 일시가 모두 같아지면 중복 예외를 던진다")
+        void throwsWhenSameAsAnother() {
+            // given
+            insertAt("INQUIRY", CONSULTED_AT);
+            Long id = insertAt("COMPLAINT", CONSULTED_AT);
+
+            // when
+            Throwable thrown = catchThrowable(
+                    () -> consultationMapper.update(id, request("INQUIRY", ConsultationStatus.COMPLETED, 0)));
+
+            // then
+            assertThat(thrown).isInstanceOf(DuplicateKeyException.class);
+        }
+
+        private Long insertAt(String type, String createdAt) {
+            Long id = consultationMapper.insert(consultation("김민수", "01012345678", type, CONSULTED_AT))
+                    .orElseThrow().getId();
+            jdbcTemplate.update("UPDATE consultation SET created_at = ?, updated_at = ? WHERE id = ?",
+                    OffsetDateTime.parse(createdAt), OffsetDateTime.parse(createdAt), id);
+            return id;
+        }
+    }
+
+    @Nested
+    @MybatisTest
     @DisplayName("상담 목록 조회")
     class Search {
 
@@ -156,7 +262,7 @@ class ConsultationMapperTest {
             assertThat(result.getFirst()).usingRecursiveComparison()
                     .ignoringFields("id", "consultedAt", "createdAt", "updatedAt", "content")
                     .isEqualTo(consultation("이영희", "01012345678", "INQUIRY", "2026-12-03T10:30:00+09:00"));
-            assertThat(result.getFirst()).hasNoNullFieldsOrPropertiesExcept("content");
+            assertThat(result.getFirst()).hasNoNullFieldsOrPropertiesExcept("content", "version");
             assertThat(result.getFirst().getContent()).isNull();
         }
 
@@ -314,8 +420,51 @@ class ConsultationMapperTest {
         }
     }
 
+    @Nested
+    @MybatisTest
+    // 다른 스레드가 커밋한 행은 자동으로 롤백되지 않아, 테스트 후 삭제까지 커밋한다
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("같은 버전으로 동시에 수정할 때")
+    class ConcurrentUpdate {
+
+        @AfterEach
+        void deleteCommittedRows() {
+            jdbcTemplate.update("DELETE FROM consultation");
+        }
+
+        @Test
+        @DisplayName("한 요청만 저장된다")
+        void updatesOnlyOnce() throws Exception {
+            // given
+            Long id = consultationMapper.insert(consultation("김민수", "01012345678", "COMPLAINT", CONSULTED_AT))
+                    .orElseThrow().getId();
+            CyclicBarrier barrier = new CyclicBarrier(2);
+            Callable<Optional<Consultation>> update = () -> {
+                barrier.await();
+                return consultationMapper.update(id, request("COMPLAINT", ConsultationStatus.COMPLETED, 0));
+            };
+
+            // when
+            int updated = 0;
+            try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+                for (Future<Optional<Consultation>> result : executor.invokeAll(List.of(update, update))) {
+                    updated += result.get().isPresent() ? 1 : 0;
+                }
+            }
+
+            // then
+            assertThat(updated).isEqualTo(1);
+            assertThat(consultationMapper.findById(id).orElseThrow().getVersion()).isEqualTo(1);
+        }
+    }
+
     private Integer countRows() {
         return jdbcTemplate.queryForObject("SELECT count(*) FROM consultation", Integer.class);
+    }
+
+    private static ConsultationUpdateRequest request(String type, ConsultationStatus status, int version) {
+        return new ConsultationUpdateRequest("김민수", "01012345678", ConsultationType.valueOf(type), "요금 문의",
+                OffsetDateTime.parse(CONSULTED_AT), status, version);
     }
 
     private static Consultation consultation(String name, String phone, String type, String consultedAt) {

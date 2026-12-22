@@ -87,7 +87,7 @@ sequenceDiagram
 ```
 
 - 서버는 화면 검증과 상관없이 모든 항목을 다시 검증한다.
-- 저장은 `INSERT ... ON CONFLICT DO NOTHING RETURNING` 한 번으로 끝낸다. ID와 등록·수정 일시는 DB가 채우고, 저장한 상담을 다시 조회하지 않는다.
+- 저장은 `INSERT ... ON CONFLICT DO NOTHING RETURNING` 한 번으로 끝낸다. ID, 등록·수정 일시, 수정 버전은 DB가 채우고, 저장한 상담을 다시 조회하지 않는다.
 - 빈 결과가 돌아오면 같은 상담이 이미 있는 것이므로 409로 응답한다.
 
 ### 2-1-1. API 스펙
@@ -130,6 +130,7 @@ sequenceDiagram
 | 요청 본문의 여섯 항목 | | 저장된 값 |
 | createdAt | string | 등록 일시 |
 | updatedAt | string | 수정 일시 |
+| version | number | 수정 버전. 등록하면 0이고, [수정](../004-consultation-update/spec.md)할 때마다 1씩 증가 |
 
 ```json
 {
@@ -141,7 +142,8 @@ sequenceDiagram
   "consultedAt": "2026-12-22T10:30:00+09:00",
   "status": "RECEIVED",
   "createdAt": "2026-12-22T10:41:12+09:00",
-  "updatedAt": "2026-12-22T10:41:12+09:00"
+  "updatedAt": "2026-12-22T10:41:12+09:00",
+  "version": 0
 }
 ```
 
@@ -282,6 +284,7 @@ sequenceDiagram
 ### API
 
 - [x] 올바른 값으로 등록하면 201과 함께 `id`, `createdAt`, `updatedAt`이 채워진 상세를 반환
+- [x] 등록한 상담의 `version`은 0
 - [x] `status`를 지정하면 지정한 값(접수, 처리중, 완료)으로, 생략하면 `RECEIVED`로 저장
 - [x] 여러 항목이 검증에 실패하면 400과 함께 실패한 항목을 모두 `errors`로 반환하고, 저장하지 않음
 - [x] 고객명, 연락처, 상담 유형, 상담 일시가 모두 같으면 409, 하나라도 다르면 등록 가능

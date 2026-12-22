@@ -11,6 +11,7 @@ CREATE TABLE consultation (
     consulted_at   TIMESTAMPTZ NOT NULL CHECK (consulted_at >= '2000-01-01 00:00:00+09'),
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    version        INTEGER     NOT NULL DEFAULT 0,
     -- ConsultationMapper.xml이 이 이름을 참조한다
     CONSTRAINT uk_consultation_duplicate UNIQUE (customer_phone, consulted_at, customer_name, type)
 );
@@ -33,6 +34,7 @@ COMMENT ON COLUMN consultation.status         IS '처리 상태: RECEIVED 접수
 COMMENT ON COLUMN consultation.consulted_at   IS '상담 일시 (상담사 입력)';
 COMMENT ON COLUMN consultation.created_at     IS '등록 일시 (시스템 기록)';
 COMMENT ON COLUMN consultation.updated_at     IS '수정 일시 (애플리케이션이 갱신)';
+COMMENT ON COLUMN consultation.version        IS '수정 버전 (수정할 때마다 애플리케이션이 1씩 올림)';
 
 CREATE TABLE consultation_summary (
     consultation_id BIGINT       PRIMARY KEY REFERENCES consultation (id) ON DELETE CASCADE,

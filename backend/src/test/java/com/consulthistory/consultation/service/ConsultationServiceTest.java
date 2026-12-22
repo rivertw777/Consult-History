@@ -11,6 +11,7 @@ import com.consulthistory.consultation.dto.ConsultationDetailResponse;
 import com.consulthistory.consultation.dto.ConsultationListItemResponse;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
 import com.consulthistory.consultation.dto.ConsultationSort;
+import com.consulthistory.consultation.dto.ConsultationUpdateRequest;
 import com.consulthistory.consultation.exception.ConsultationExceptionCase;
 import com.consulthistory.consultation.mapper.ConsultationMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -23,6 +24,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.OffsetDateTime;
@@ -139,6 +141,91 @@ class ConsultationServiceTest {
                 assertThat(thrown).isInstanceOfSatisfying(BusinessException.class, ex ->
                         assertThat(ex.getExceptionCase()).isEqualTo(ConsultationExceptionCase.CONSULTATION_NOT_FOUND));
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("상담 수정")
+    class Update {
+
+        private static final ConsultationUpdateRequest UPDATE_REQUEST = new ConsultationUpdateRequest(
+                "김민수", "01012345678", ConsultationType.COMPLAINT, "요금 문의",
+                REQUEST.consultedAt(), ConsultationStatus.COMPLETED, 3);
+
+        @Nested
+        @DisplayName("상담이 저장됐을 때")
+        class WhenConsultationIsUpdated {
+
+            @Test
+            @DisplayName("다시 조회하지 않고 저장된 행으로 응답한다")
+            void respondsWithStoredRow() {
+                // given
+                Consultation stored = consultation(1L);
+                given(consultationMapper.update(1L, UPDATE_REQUEST)).willReturn(Optional.of(stored));
+
+                // when
+                ConsultationDetailResponse response = consultationService.update(1L, UPDATE_REQUEST);
+
+                // then
+                assertThat(response).isEqualTo(ConsultationDetailResponse.from(stored));
+                then(consultationMapper).should(never()).findById(any());
+            }
+        }
+
+        @Nested
+        @DisplayName("저장된 행이 없을 때")
+        class WhenNothingIsUpdated {
+
+            @Test
+            @DisplayName("상담이 있으면 그사이 수정됨 예외를 던진다")
+            void throwsStaleConsultation() {
+                // given
+                given(consultationMapper.update(1L, UPDATE_REQUEST)).willReturn(Optional.empty());
+                given(consultationMapper.findById(1L)).willReturn(Optional.of(consultation(1L)));
+
+                // when
+                Throwable thrown = catchThrowable(() -> consultationService.update(1L, UPDATE_REQUEST));
+
+                // then
+                expectCase(thrown, ConsultationExceptionCase.STALE_CONSULTATION);
+            }
+
+            @Test
+            @DisplayName("상담이 없으면 상담 없음 예외를 던진다")
+            void throwsConsultationNotFound() {
+                // given
+                given(consultationMapper.update(1L, UPDATE_REQUEST)).willReturn(Optional.empty());
+                given(consultationMapper.findById(1L)).willReturn(Optional.empty());
+
+                // when
+                Throwable thrown = catchThrowable(() -> consultationService.update(1L, UPDATE_REQUEST));
+
+                // then
+                expectCase(thrown, ConsultationExceptionCase.CONSULTATION_NOT_FOUND);
+            }
+        }
+
+        @Nested
+        @DisplayName("다른 상담과 같아질 때")
+        class WhenAnotherConsultationIsSame {
+
+            @Test
+            @DisplayName("수정 중복 예외를 던진다")
+            void throwsDuplicateOnUpdate() {
+                // given
+                given(consultationMapper.update(1L, UPDATE_REQUEST)).willThrow(new DuplicateKeyException("duplicate"));
+
+                // when
+                Throwable thrown = catchThrowable(() -> consultationService.update(1L, UPDATE_REQUEST));
+
+                // then
+                expectCase(thrown, ConsultationExceptionCase.DUPLICATE_ON_UPDATE);
+            }
+        }
+
+        private void expectCase(Throwable thrown, ConsultationExceptionCase expected) {
+            assertThat(thrown).isInstanceOfSatisfying(BusinessException.class, ex ->
+                    assertThat(ex.getExceptionCase()).isEqualTo(expected));
         }
     }
 

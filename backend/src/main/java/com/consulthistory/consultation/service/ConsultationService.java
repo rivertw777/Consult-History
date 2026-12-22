@@ -8,14 +8,19 @@ import com.consulthistory.consultation.dto.ConsultationCursor;
 import com.consulthistory.consultation.dto.ConsultationDetailResponse;
 import com.consulthistory.consultation.dto.ConsultationListItemResponse;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
+import com.consulthistory.consultation.dto.ConsultationUpdateRequest;
 import com.consulthistory.consultation.exception.ConsultationExceptionCase;
 import com.consulthistory.consultation.mapper.ConsultationMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ConsultationService {
@@ -37,6 +42,26 @@ public class ConsultationService {
         return consultationMapper.findById(id)
                 .map(ConsultationDetailResponse::from)
                 .orElseThrow(() -> new BusinessException(ConsultationExceptionCase.CONSULTATION_NOT_FOUND));
+    }
+
+    @Transactional
+    public ConsultationDetailResponse update(Long id, ConsultationUpdateRequest request) {
+        return updateRow(id, request)
+                .map(ConsultationDetailResponse::from)
+                .orElseThrow(() -> new BusinessException(consultationMapper.findById(id).isPresent()
+                        ? ConsultationExceptionCase.STALE_CONSULTATION
+                        : ConsultationExceptionCase.CONSULTATION_NOT_FOUND));
+    }
+
+    // UPDATE에는 ON CONFLICT가 없어 제약 위반 예외로 중복을 알 수 있다
+    private Optional<Consultation> updateRow(Long id, ConsultationUpdateRequest request) {
+        try {
+            return consultationMapper.update(id, request);
+        } catch (DuplicateKeyException e) {
+            // 예외 메시지에 고객명과 연락처가 들어 있어 예외는 남기지 않는다
+            log.warn("Consultation update violated a unique constraint for consultationId={}", id);
+            throw new BusinessException(ConsultationExceptionCase.DUPLICATE_ON_UPDATE);
+        }
     }
 
     @Transactional(readOnly = true)

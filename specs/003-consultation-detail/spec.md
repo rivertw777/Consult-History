@@ -89,6 +89,7 @@ sequenceDiagram
 | status | string | 처리 상태 코드 |
 | createdAt | string | 등록 일시 |
 | updatedAt | string | 수정 일시 |
+| version | number | 수정 버전. [수정](../004-consultation-update/spec.md)할 때 그대로 돌려보냄 |
 
 ```json
 {
@@ -100,7 +101,8 @@ sequenceDiagram
   "consultedAt": "2026-12-22T10:30:00+09:00",
   "status": "RECEIVED",
   "createdAt": "2026-12-22T10:41:12+09:00",
-  "updatedAt": "2026-12-22T10:41:12+09:00"
+  "updatedAt": "2026-12-22T10:41:12+09:00",
+  "version": 0
 }
 ```
 
@@ -131,7 +133,7 @@ sequenceDiagram
 
 상세 화면: `/consultations/{id}`
 
-- 상담 상세의 모든 항목과 등록 일시, 수정 일시를 보여준다. 상담 내용은 줄바꿈을 유지한다.
+- 상담 상세의 모든 항목과 등록 일시, 수정 일시를 보여준다. `version`은 보여주지 않는다. 상담 내용은 줄바꿈을 유지한다.
 - 목록으로 돌아가는 링크를 둔다. 목록에서 들어왔으면 브라우저 뒤로 가기와 같고, 주소로 직접 들어왔으면 목록 첫 페이지로 이동한다.
 
 ### 2-1-3. 설계 메모
@@ -158,6 +160,7 @@ sequenceDiagram
 ### API
 
 - [x] 있는 ID를 조회하면 200과 함께 상담 상세를 반환
+- [x] 상담 상세에 현재 `version`을 포함
 - [x] 없는 ID를 조회하면 404
 - [x] 위 기준과 API 엣지 케이스에 대한 테스트 작성, `make test-backend` 통과
 

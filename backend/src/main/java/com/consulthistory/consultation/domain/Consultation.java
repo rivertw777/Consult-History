@@ -19,6 +19,7 @@ public class Consultation {
     private OffsetDateTime consultedAt;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
+    private Integer version;
 
     public static Consultation create(String customerName, String customerPhone, ConsultationType type,
                                       String content, OffsetDateTime consultedAt, ConsultationStatus status) {

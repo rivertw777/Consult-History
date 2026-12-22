@@ -15,7 +15,8 @@ public record ConsultationDetailResponse(
         OffsetDateTime consultedAt,
         ConsultationStatus status,
         OffsetDateTime createdAt,
-        OffsetDateTime updatedAt
+        OffsetDateTime updatedAt,
+        Integer version
 ) {
 
     public static ConsultationDetailResponse from(Consultation consultation) {
@@ -28,6 +29,7 @@ public record ConsultationDetailResponse(
                 consultation.getConsultedAt(),
                 consultation.getStatus(),
                 consultation.getCreatedAt(),
-                consultation.getUpdatedAt());
+                consultation.getUpdatedAt(),
+                consultation.getVersion());
     }
 }
