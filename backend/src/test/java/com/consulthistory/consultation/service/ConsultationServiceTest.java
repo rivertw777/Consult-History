@@ -169,8 +169,9 @@ class ConsultationServiceTest {
             }
 
             @ParameterizedTest
-            @ValueSource(strings = {"abc", "한글", "MjAyNi0xMi0wMVQxMDozMCswOTowMA", "MjAyNi0xMi0wMVQxMDozMCswOTowMF9h", "7Ja07KCcXzE"})
-            @DisplayName("서버가 발급한 형식이 아니면 조회하지 않고 예외를 던진다")
+            @ValueSource(strings = {"abc", "한글", "MjAyNi0xMi0wMVQxMDozMCswOTowMA", "MjAyNi0xMi0wMVQxMDozMCswOTowMF9h", "7Ja07KCcXzE",
+                    "KzMwMDAwMC0wMS0wMVQwMDowMFpfMQ", "LTUwMDAtMDEtMDFUMDA6MDBaXzE"})
+            @DisplayName("서버가 발급한 형식이 아니거나 일시가 DB 범위를 벗어나면 조회하지 않고 예외를 던진다")
             void throwsInvalidCursor(String cursor) {
                 // given
                 ConsultationSearchRequest request = new ConsultationSearchRequest(cursor, 2, null, null, null);

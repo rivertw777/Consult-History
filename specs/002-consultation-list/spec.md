@@ -303,7 +303,7 @@ CREATE INDEX idx_consultation_status_consulted_at ON consultation (status, consu
 
 | 상황 | 기대 결과 |
 |---|---|
-| `cursor=abc` | 400, `errors` 없음 |
+| `cursor=abc`, 커서의 상담 일시가 DB 범위를 벗어남 | 400, `errors` 없음 |
 | `size=0`, `size=101`, `type=ABC` | 400, `errors`에 해당 파라미터 |
 | 남은 상담이 정확히 `size`건 | 200, `nextCursor`는 `null` |
 | 커서의 상담이 삭제됨 | 200, 커서 위치 다음 상담부터 조회 |
@@ -312,7 +312,7 @@ CREATE INDEX idx_consultation_status_consulted_at ON consultation (status, consu
 | 필터가 빈 값이거나 검색어가 공백뿐 | 해당 조건 미적용 |
 | 검색어에 `%`, `_`, `\` 포함 | 와일드카드가 아닌 글자 그대로 검색 |
 | 검색어에 NUL 문자 포함 | 400 |
-| 검색어의 인코딩이 깨짐(`%zz`, `%FF`) | 400, `errors` 없음. 검색어를 로그에 남기지 않음 |
+| 검색어의 인코딩이 깨짐(`%zz`, `%FF`) | 400, `errors` 없음 |
 
 ### 화면
 

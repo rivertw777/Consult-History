@@ -29,7 +29,6 @@ Run from the repo root with Docker running.
 ## Rules
 
 - Read the feature's spec before coding. To change behavior, change the spec first.
-- Never put customer name, phone or consultation content in logs.
 - Never commit secrets. `docker/.env` is committed.
 
 | When | Skill |

@@ -14,14 +14,11 @@ import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -445,9 +442,8 @@ class ConsultationControllerTest {
             }
 
             @Test
-            @ExtendWith(OutputCaptureExtension.class)
-            @DisplayName("인코딩이 깨진 검색어는 400을 응답하고 로그에 남기지 않는다")
-            void rejectsUndecodableParameterWithoutLogging(CapturedOutput output) throws Exception {
+            @DisplayName("인코딩이 깨진 검색어는 400을 응답한다")
+            void rejectsUndecodableParameter() throws Exception {
                 // given
                 given(consultationService.search(any()))
                         .willThrow(new InvalidParameterException("Parameter [customerName] with value [깨진검색어]"));
@@ -460,7 +456,6 @@ class ConsultationControllerTest {
                         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                         .andExpect(jsonPath("$.detail").value("요청 형식이 올바르지 않습니다."))
                         .andExpect(jsonPath("$.errors").doesNotExist());
-                assertThat(output).doesNotContain("깨진검색어");
             }
 
             private void expectOnlyViolation(ResultActions result, String field, String message) throws Exception {

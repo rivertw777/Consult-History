@@ -1,6 +1,6 @@
 ---
 name: logging
-description: Logging rules for the Consult-History backend — when to log at all, which level (ERROR/WARN/INFO/DEBUG), what must never be logged (customer data, secrets), and message format. Use whenever adding or changing a log call (`@Slf4j`, `log.*`) under backend/src/main, or when writing a catch block.
+description: Logging rules for the Consult-History backend — when to log at all, which level (ERROR/WARN/INFO/DEBUG), what must never be logged (secrets), and message format. Use whenever adding or changing a log call (`@Slf4j`, `log.*`) under backend/src/main, or when writing a catch block.
 ---
 
 # Logging Rules (Consult-History)
@@ -15,7 +15,7 @@ Most code logs nothing. `common/logging` and the exception handler already cover
 |------|-------------|
 | Request start, end, status, latency | `RequestLoggingFilter` |
 | Service call result: ok or rejected (`BusinessException`) | `ServiceLoggingAspect` |
-| SQL | `P6SpySqlFormatter` (`?` placeholders only) |
+| SQL | P6Spy, with bound values (`spy.properties`) |
 | Unhandled failure, with stack trace | `GlobalExceptionHandler` |
 
 So:
@@ -37,12 +37,8 @@ So:
 
 ## Never log
 
-- **Customer data**: name, phone, consultation content, AI summary, query strings (search by name).
-  Log the id (`consultationId`) instead.
 - **Secrets**: API keys, passwords, auth headers.
 - **Raw user input**: a line break in it can forge a log line.
-- **Request/response bodies**, including LLM prompts and answers. They carry the above.
-- **Exceptions that quote the data**, such as JSON parsing errors. Log `e.getClass().getSimpleName()` instead of `e`.
 
 `requestId` is added to every line on the request thread (MDC via `RequestLoggingFilter`). Don't put it in the message.
 MDC doesn't follow work to another thread; pass it on when you start one.
@@ -56,6 +52,5 @@ log.warn("Summary request timed out for consultationId={}", consultationId, e);
 - English, one sentence, no trailing period.
 - Context as `{}` placeholders, never string concatenation. Write `key={}` when the sentence alone doesn't say what the value is.
 - The exception goes **last, as its own argument** (not `e.getMessage()`), so the stack trace is kept.
-  Only exceptions that quote the data are different (see above).
 - `@Slf4j` (Lombok) on the class; no hand-written `LoggerFactory`.
 - No `[Tag]` prefixes outside `common/logging`. The logger name already says where the line came from.

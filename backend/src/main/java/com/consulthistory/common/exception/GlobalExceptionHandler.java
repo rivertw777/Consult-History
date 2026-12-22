@@ -29,7 +29,6 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(exceptionCase.getStatus(), exceptionCase.getMessage(), request);
     }
 
-    // 예외 메시지에 검색어(고객명)가 들어 있어 로그에 남기지 않는다
     @ExceptionHandler
     ProblemDetail handleUndecodableParameter(InvalidParameterException ex, WebRequest request) {
         return problem(HttpStatus.BAD_REQUEST, messageFor(HttpStatus.BAD_REQUEST), request);

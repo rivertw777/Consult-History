@@ -28,8 +28,8 @@ class RequestLoggingFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String requestId = UUID.randomUUID().toString().substring(0, 8);
-        // 검색 조건에 고객명이 들어 있어 쿼리 문자열은 남기지 않는다
-        String target = request.getMethod() + " " + request.getRequestURI();
+        String query = request.getQueryString();
+        String target = request.getMethod() + " " + request.getRequestURI() + (query == null ? "" : "?" + query);
         MDC.put(REQUEST_ID, requestId);
         response.setHeader("X-Request-Id", requestId);
         long start = System.nanoTime();

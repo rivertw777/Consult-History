@@ -31,7 +31,6 @@ import java.util.concurrent.Future;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
 
 @MybatisTest
 @Import(PostgresTestConfig.class)
@@ -101,21 +100,6 @@ class ConsultationMapperTest {
 
             // then
             assertThat(result).isPresent();
-        }
-
-        @Test
-        @DisplayName("DB 제약을 어겨도 예외 메시지에 고객 정보가 담기지 않는다")
-        void hidesRowValuesInExceptionMessage() {
-            // given
-            Consultation invalid = consultation("김민수", "invalid", "COMPLAINT", CONSULTED_AT);
-
-            // when
-            Throwable thrown = catchThrowable(() -> consultationMapper.insert(invalid));
-
-            // then
-            assertThat(thrown).hasMessageContaining("consultation_customer_phone_check");
-            assertThat(thrown).hasStackTraceContaining("PSQLException");
-            assertThat(thrown.getMessage()).doesNotContain("김민수");
         }
     }
 
