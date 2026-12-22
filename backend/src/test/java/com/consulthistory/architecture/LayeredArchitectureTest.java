@@ -17,7 +17,7 @@ class LayeredArchitectureTest {
 
     @Test
     void importsClasses() {
-        assertThat(classes).isNotEmpty();  // guards against the silent zero-class import
+        assertThat(classes).isNotEmpty();  // 클래스를 하나도 못 읽으면 아래 규칙이 모두 통과한다
     }
 
     @Test

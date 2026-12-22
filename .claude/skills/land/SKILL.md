@@ -1,10 +1,10 @@
 ---
-name: merge
-description: Review finished work on its issue branch, then take it through PR → CI → squash merge. Only when the user types /merge.
+name: land
+description: Review finished work on its issue branch, then take it through PR → CI → squash merge. Only when the user types /land.
 disable-model-invocation: true
 ---
 
-# Merge (Consult-History)
+# Land (Consult-History)
 
 Run on the work branch `<type>/<n>-<slug>` (`<n>` = issue). On `main` → stop and tell the user.
 

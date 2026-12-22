@@ -59,11 +59,11 @@ erDiagram
 |---|---|---|---|
 | id | bigint | identity | PK |
 | customer_name | varchar(50) | | 고객명. 공백만 입력 불가 |
-| customer_phone | varchar(20) | | 연락처. 하이픈 없이 숫자 8~15자리 |
+| customer_phone | varchar(20) | | 연락처. 숫자 8~15자리. 하이픈은 애플리케이션에서 제거해 저장 |
 | type | varchar(20) | | 상담 유형 |
-| content | text | | 상담 내용. 공백만 입력 불가 |
+| content | text | | 상담 내용. 공백만 입력 불가. 최대 10,000자 |
 | status | varchar(20) | RECEIVED | 처리 상태 |
-| consulted_at | timestamptz | | 실제 상담한 일시. 상담사가 입력 |
+| consulted_at | timestamptz | | 실제 상담한 일시. 상담사가 입력하고, 애플리케이션에서 분 단위로 잘라 저장. 2000-01-01 0시(한국 시간) 이후 |
 | created_at | timestamptz | now() | 시스템에 등록된 일시 |
 | updated_at | timestamptz | now() | 마지막 수정 일시. 애플리케이션에서 갱신 |
 
@@ -80,7 +80,7 @@ erDiagram
 |---|---|---|
 | consultation_pkey | id | PK. 상세 조회 |
 | idx_consultation_consulted_at | consulted_at DESC, id DESC | 목록 최신순 페이징 |
-| idx_consultation_created_at | created_at | 오늘 등록 건수 |
+| uk_consultation_duplicate | customer_phone, consulted_at, customer_name, type | UNIQUE. 같은 상담의 중복 등록 방지 |
 
 상담 일시가 같은 건이 있으면 페이지를 넘길 때 중복되거나 빠질 수 있어 정렬 조건에 id를 포함했다.
 
