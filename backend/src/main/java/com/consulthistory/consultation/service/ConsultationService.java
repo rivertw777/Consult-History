@@ -8,6 +8,8 @@ import com.consulthistory.consultation.dto.ConsultationCursor;
 import com.consulthistory.consultation.dto.ConsultationDetailResponse;
 import com.consulthistory.consultation.dto.ConsultationListItemResponse;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
+import com.consulthistory.consultation.dto.ConsultationStatsRequest;
+import com.consulthistory.consultation.dto.ConsultationStatsResponse;
 import com.consulthistory.consultation.dto.ConsultationUpdateRequest;
 import com.consulthistory.consultation.exception.ConsultationExceptionCase;
 import com.consulthistory.consultation.mapper.ConsultationMapper;
@@ -73,5 +75,10 @@ public class ConsultationService {
         return new PageResponse<>(
                 page.stream().map(ConsultationListItemResponse::from).toList(),
                 hasNext ? ConsultationCursor.from(page.getLast(), request.sort()).encode() : null);
+    }
+
+    @Transactional(readOnly = true)
+    public ConsultationStatsResponse getStats(ConsultationStatsRequest request) {
+        return ConsultationStatsResponse.from(consultationMapper.countByType(request.period()));
     }
 }

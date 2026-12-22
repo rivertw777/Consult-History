@@ -9,6 +9,9 @@ import com.consulthistory.consultation.dto.ConsultationDetailResponse;
 import com.consulthistory.consultation.dto.ConsultationListItemResponse;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
 import com.consulthistory.consultation.dto.ConsultationSort;
+import com.consulthistory.consultation.dto.ConsultationStatsPeriod;
+import com.consulthistory.consultation.dto.ConsultationStatsRequest;
+import com.consulthistory.consultation.dto.ConsultationStatsResponse;
 import com.consulthistory.consultation.dto.ConsultationUpdateRequest;
 import com.consulthistory.consultation.exception.ConsultationExceptionCase;
 import com.consulthistory.consultation.service.ConsultationService;
@@ -31,6 +34,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -597,6 +601,65 @@ class ConsultationControllerTest {
             return mockMvc.perform(put("/api/consultations/1")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(body));
+        }
+    }
+
+    @Nested
+    @DisplayName("통계 요약 조회")
+    class GetStats {
+
+        @Test
+        @DisplayName("200과 오늘 건수, 유형별 건수를 응답한다")
+        void respondsWithStats() throws Exception {
+            // given
+            given(consultationService.getStats(any())).willReturn(new ConsultationStatsResponse(3, Map.of(
+                    ConsultationType.INQUIRY, 12L, ConsultationType.COMPLAINT, 5L,
+                    ConsultationType.REQUEST, 0L, ConsultationType.ETC, 1L)));
+
+            // when
+            ResultActions result = mockMvc.perform(get("/api/consultations/stats"));
+
+            // then
+            result.andExpect(status().isOk())
+                    .andExpect(content().json("""
+                            {
+                              "todayCount": 3,
+                              "typeCounts": { "INQUIRY": 12, "COMPLAINT": 5, "REQUEST": 0, "ETC": 1 }
+                            }
+                            """, JsonCompareMode.STRICT));
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+                "/api/consultations/stats,                    TODAY",
+                "/api/consultations/stats?period=,            TODAY",
+                "/api/consultations/stats?period=LAST_7_DAYS, LAST_7_DAYS",
+                "/api/consultations/stats?period=ALL,         ALL",
+        })
+        @DisplayName("고른 기간을 서비스에 넘기고, 생략하거나 빈 값이면 오늘로 조회한다")
+        void passesPeriod(String url, ConsultationStatsPeriod expected) throws Exception {
+            // when
+            ResultActions result = mockMvc.perform(get(url));
+
+            // then
+            result.andExpect(status().isOk());
+            then(consultationService).should().getStats(new ConsultationStatsRequest(expected));
+        }
+
+        @Test
+        @DisplayName("정해진 기간이 아니면 400과 해당 파라미터를 errors로 응답한다")
+        void rejectsUnknownPeriod() throws Exception {
+            // when
+            ResultActions result = mockMvc.perform(get("/api/consultations/stats").param("period", "ABC"));
+
+            // then
+            result.andExpect(status().isBadRequest())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.detail").value("입력값이 올바르지 않습니다."))
+                    .andExpect(jsonPath("$.errors.length()").value(1))
+                    .andExpect(jsonPath("$.errors[0].field").value("period"))
+                    .andExpect(jsonPath("$.errors[0].message").value("값의 형식이 올바르지 않습니다."));
+            then(consultationService).should(never()).getStats(any());
         }
     }
 

@@ -82,7 +82,7 @@ erDiagram
 |---|---|---|
 | consultation_pkey | id | PK. 상세 조회 |
 | idx_consultation_consulted_at | consulted_at DESC, id DESC | 목록 상담 일시순 정렬과 키셋 페이징 |
-| idx_consultation_created_at | created_at DESC, id DESC | 목록 등록 일시순 정렬과 키셋 페이징 |
+| idx_consultation_created_at | created_at DESC, id DESC | 목록 등록 일시순 정렬과 키셋 페이징, 통계의 기간별 집계 |
 | idx_consultation_status_consulted_at | status, consulted_at DESC, id DESC | 처리 상태별 상담 일시순 조회 |
 | idx_consultation_status_created_at | status, created_at DESC, id DESC | 처리 상태별 등록 일시순 조회 |
 | idx_consultation_customer_name_bigm | lower(customer_name) (GIN, `pg_bigm`) | 고객명 부분 검색. 대소문자 무시 |

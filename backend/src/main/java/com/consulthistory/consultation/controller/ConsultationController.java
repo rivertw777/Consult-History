@@ -5,6 +5,8 @@ import com.consulthistory.consultation.dto.ConsultationCreateRequest;
 import com.consulthistory.consultation.dto.ConsultationDetailResponse;
 import com.consulthistory.consultation.dto.ConsultationListItemResponse;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
+import com.consulthistory.consultation.dto.ConsultationStatsRequest;
+import com.consulthistory.consultation.dto.ConsultationStatsResponse;
 import com.consulthistory.consultation.dto.ConsultationUpdateRequest;
 import com.consulthistory.consultation.service.ConsultationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,6 +47,12 @@ class ConsultationController {
     PageResponse<ConsultationListItemResponse> search(
             @Valid @ModelAttribute @ParameterObject ConsultationSearchRequest request) {
         return consultationService.search(request);
+    }
+
+    @Operation(summary = "상담 통계 요약 조회")
+    @GetMapping("/stats")
+    ConsultationStatsResponse getStats(@ModelAttribute @ParameterObject ConsultationStatsRequest request) {
+        return consultationService.getStats(request);
     }
 
     @Operation(summary = "상담 이력 상세 조회")

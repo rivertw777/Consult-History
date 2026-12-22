@@ -11,6 +11,10 @@ import com.consulthistory.consultation.dto.ConsultationDetailResponse;
 import com.consulthistory.consultation.dto.ConsultationListItemResponse;
 import com.consulthistory.consultation.dto.ConsultationSearchRequest;
 import com.consulthistory.consultation.dto.ConsultationSort;
+import com.consulthistory.consultation.dto.ConsultationStatsPeriod;
+import com.consulthistory.consultation.dto.ConsultationStatsRequest;
+import com.consulthistory.consultation.dto.ConsultationStatsResponse;
+import com.consulthistory.consultation.dto.ConsultationTypeCount;
 import com.consulthistory.consultation.dto.ConsultationUpdateRequest;
 import com.consulthistory.consultation.exception.ConsultationExceptionCase;
 import com.consulthistory.consultation.mapper.ConsultationMapper;
@@ -29,6 +33,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.LongStream;
 
@@ -226,6 +231,45 @@ class ConsultationServiceTest {
         private void expectCase(Throwable thrown, ConsultationExceptionCase expected) {
             assertThat(thrown).isInstanceOfSatisfying(BusinessException.class, ex ->
                     assertThat(ex.getExceptionCase()).isEqualTo(expected));
+        }
+    }
+
+    @Nested
+    @DisplayName("통계 요약 조회")
+    class GetStats {
+
+        @Test
+        @DisplayName("고른 기간으로 세고, 오늘 건수는 유형을 합치고, 상담이 없는 유형은 0으로 채운다")
+        void sumsTodayAndFillsMissingTypes() {
+            // given
+            given(consultationMapper.countByType(ConsultationStatsPeriod.LAST_7_DAYS)).willReturn(List.of(
+                    new ConsultationTypeCount(ConsultationType.INQUIRY, 12, 2),
+                    new ConsultationTypeCount(ConsultationType.COMPLAINT, 5, 1)));
+
+            // when
+            ConsultationStatsResponse response = consultationService.getStats(
+                    new ConsultationStatsRequest(ConsultationStatsPeriod.LAST_7_DAYS));
+
+            // then
+            assertThat(response).isEqualTo(new ConsultationStatsResponse(3, Map.of(
+                    ConsultationType.INQUIRY, 12L, ConsultationType.COMPLAINT, 5L,
+                    ConsultationType.REQUEST, 0L, ConsultationType.ETC, 0L)));
+        }
+
+        @Test
+        @DisplayName("상담이 하나도 없으면 모두 0으로 응답한다")
+        void respondsWithZerosWithoutConsultations() {
+            // given
+            given(consultationMapper.countByType(ConsultationStatsPeriod.LAST_7_DAYS)).willReturn(List.of());
+
+            // when
+            ConsultationStatsResponse response = consultationService.getStats(
+                    new ConsultationStatsRequest(ConsultationStatsPeriod.LAST_7_DAYS));
+
+            // then
+            assertThat(response.todayCount()).isZero();
+            assertThat(response.typeCounts()).containsOnlyKeys(ConsultationType.values())
+                    .allSatisfy((type, count) -> assertThat(count).isZero());
         }
     }
 
