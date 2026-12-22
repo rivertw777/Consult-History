@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -42,5 +43,11 @@ class ConsultationController {
     PageResponse<ConsultationListItemResponse> search(
             @Valid @ModelAttribute @ParameterObject ConsultationSearchRequest request) {
         return consultationService.search(request);
+    }
+
+    @Operation(summary = "상담 이력 상세 조회")
+    @GetMapping("/{id}")
+    ConsultationDetailResponse get(@PathVariable Long id) {
+        return consultationService.get(id);
     }
 }

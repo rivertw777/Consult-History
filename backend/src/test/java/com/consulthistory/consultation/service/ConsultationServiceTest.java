@@ -100,6 +100,49 @@ class ConsultationServiceTest {
     }
 
     @Nested
+    @DisplayName("상담 상세 조회")
+    class Get {
+
+        @Nested
+        @DisplayName("상담이 있을 때")
+        class WhenConsultationExists {
+
+            @Test
+            @DisplayName("상담 상세로 응답한다")
+            void respondsWithDetail() {
+                // given
+                Consultation consultation = consultation(1L);
+                given(consultationMapper.findById(1L)).willReturn(Optional.of(consultation));
+
+                // when
+                ConsultationDetailResponse response = consultationService.get(1L);
+
+                // then
+                assertThat(response).isEqualTo(ConsultationDetailResponse.from(consultation));
+            }
+        }
+
+        @Nested
+        @DisplayName("상담이 없을 때")
+        class WhenConsultationIsMissing {
+
+            @Test
+            @DisplayName("상담 없음 예외를 던진다")
+            void throwsConsultationNotFound() {
+                // given
+                given(consultationMapper.findById(1L)).willReturn(Optional.empty());
+
+                // when
+                Throwable thrown = catchThrowable(() -> consultationService.get(1L));
+
+                // then
+                assertThat(thrown).isInstanceOfSatisfying(BusinessException.class, ex ->
+                        assertThat(ex.getExceptionCase()).isEqualTo(ConsultationExceptionCase.CONSULTATION_NOT_FOUND));
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("상담 목록 조회")
     class Search {
 

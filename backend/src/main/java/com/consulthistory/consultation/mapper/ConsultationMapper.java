@@ -15,6 +15,8 @@ public interface ConsultationMapper {
     // 같은 상담이 이미 있으면 저장하지 않고 빈 값을 돌려준다
     Optional<Consultation> insert(Consultation consultation);
 
+    Optional<Consultation> findById(Long id);
+
     // 다음 페이지가 있는지 알 수 있게 size보다 한 건 더 읽는다. content는 읽지 않아 null이다
     List<Consultation> search(@Param("cursor") ConsultationCursor cursor,
                               @Param("request") ConsultationSearchRequest request);

@@ -12,6 +12,13 @@
                   consulted_at, created_at, updated_at
     </select>
 
+    <select id="findById" resultType="com.consulthistory.consultation.domain.Consultation">
+        SELECT id, customer_name, customer_phone, type, content, status,
+               consulted_at, created_at, updated_at
+        FROM consultation
+        WHERE id = #{id}
+    </select>
+
     <sql id="sortColumn">
         <choose>
             <when test="request.sort.byCreatedAt">created_at</when>

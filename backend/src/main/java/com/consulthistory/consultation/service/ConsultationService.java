@@ -33,6 +33,13 @@ public class ConsultationService {
     }
 
     @Transactional(readOnly = true)
+    public ConsultationDetailResponse get(Long id) {
+        return consultationMapper.findById(id)
+                .map(ConsultationDetailResponse::from)
+                .orElseThrow(() -> new BusinessException(ConsultationExceptionCase.CONSULTATION_NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
     public PageResponse<ConsultationListItemResponse> search(ConsultationSearchRequest request) {
         ConsultationCursor cursor = request.cursor() == null ? null : ConsultationCursor.decode(request.cursor());
         List<Consultation> found = consultationMapper.search(cursor, request);
