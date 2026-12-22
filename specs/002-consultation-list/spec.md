@@ -127,6 +127,8 @@ GET /api/consultations?cursor=MjAyNi0xMi0yMlQxMDozMCswOTowMF8yMQ&size=20&type=CO
 }
 ```
 
+일시는 오프셋을 포함하며, 표기(`+09:00`, `Z`)는 달라질 수 있다.
+
 #### 2-1-1-4. 예외 응답
 
 [공통 예외 응답](../001-consultation-create/spec.md#2-1-4-공통-예외-응답) 형식을 따른다.
