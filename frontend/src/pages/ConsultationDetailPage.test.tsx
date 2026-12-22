@@ -74,6 +74,7 @@ describe('상담 상세 화면', () => {
       status: 'COMPLETED',
       consultedAt: '2026-12-01T10:30:00+09:00',
       updatedAt: expect.any(String),
+      version: before.version + 1,
     })
   })
 
@@ -133,9 +134,7 @@ describe('상담 상세 화면', () => {
   })
 
   it('저장에 실패하면 메시지를 표시하고 수정하던 값을 유지한다', async () => {
-    server.use(
-      http.put('/api/consultations/45', () => problem(409, '이미 등록된 상담입니다. 목록에서 확인해 주세요.')),
-    )
+    server.use(http.put('/api/consultations/45', () => problem(500, '일시적인 오류가 발생했습니다.')))
     const { user } = renderApp(PATH)
     await detail()
 
@@ -143,8 +142,70 @@ describe('상담 상세 화면', () => {
     await user.type(screen.getByLabelText('고객명'), '님')
     await user.click(button('저장'))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('이미 등록된 상담입니다.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('일시적인 오류가 발생했습니다.')
     expect(screen.getByLabelText('고객명')).toHaveValue('김민수님')
+  })
+
+  it('다른 상담과 같아지면 메시지만 표시하고 목록 링크는 보여주지 않는다', async () => {
+    const { customerName, customerPhone, type, consultedAt } = findConsultation(45)!
+    Object.assign(findConsultation(44)!, { customerName: `${customerName}님`, customerPhone, type, consultedAt })
+    const { user } = renderApp(PATH)
+    await detail()
+
+    await user.click(button('수정'))
+    await user.type(screen.getByLabelText('고객명'), '님')
+    await user.click(button('저장'))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('모두 같은 상담이 이미 있습니다.')
+    expect(screen.queryByRole('link', { name: '목록으로 가기' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('고객명')).toHaveValue('김민수님')
+  })
+
+  it('다른 사람이 먼저 수정했으면 저장을 거부하고, 취소하면 최신 내용을 불러와 다시 수정할 수 있다', async () => {
+    const { user } = renderApp(PATH)
+    await detail()
+
+    await user.click(button('수정'))
+    Object.assign(findConsultation(45)!, { content: '다른 상담사가 고침', version: 1 })
+    await user.type(screen.getByLabelText('고객명'), '님')
+    await user.click(button('저장'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('그사이 수정된 상담입니다.')
+    expect(screen.getByLabelText('고객명')).toHaveValue('김민수님')
+
+    await user.click(button('취소'))
+    expect(await screen.findByText('다른 상담사가 고침')).toBeVisible()
+    await waitFor(() => expect(button('수정')).toBeEnabled())
+    await user.click(button('수정'))
+    await user.type(screen.getByLabelText('고객명'), '님')
+    await user.click(button('저장'))
+
+    expect(await screen.findByText('김민수님')).toBeVisible()
+    expect(findConsultation(45)).toMatchObject({ content: '다른 상담사가 고침', version: 2 })
+  })
+
+  it('저장됐지만 응답이 끊기면 다시 저장할 때 알리고, 취소하면 저장된 내용을 표시한다', async () => {
+    server.use(
+      http.put(
+        '/api/consultations/45',
+        () => {
+          Object.assign(findConsultation(45)!, { customerName: '김민수님', version: 1 })
+          return HttpResponse.error()
+        },
+        { once: true },
+      ),
+    )
+    const { user } = renderApp(PATH)
+    await detail()
+
+    await user.click(button('수정'))
+    await user.type(screen.getByLabelText('고객명'), '님')
+    await user.click(button('저장'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('서버에 연결할 수 없습니다.')
+    await user.click(button('저장'))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('그사이 수정된 상담입니다.'))
+    await user.click(button('취소'))
+
+    expect(await screen.findByText('김민수님')).toBeVisible()
   })
 })
 
@@ -165,7 +226,7 @@ describe('이미 본 상담을 다시 열 때', () => {
 
   it('최신 값을 불러온 뒤에만 수정할 수 있어 다른 사람의 수정을 덮어쓰지 않는다', async () => {
     const { router, user } = await leaveForOneMinute()
-    Object.assign(findConsultation(45)!, { status: 'COMPLETED', content: '다른 상담사가 고침' })
+    Object.assign(findConsultation(45)!, { status: 'COMPLETED', content: '다른 상담사가 고침', version: 1 })
     server.use(
       http.get('/api/consultations/45', async () => {
         await delay(100)
@@ -183,6 +244,24 @@ describe('이미 본 상담을 다시 열 때', () => {
 
     expect(await screen.findByText('김민수님')).toBeVisible()
     expect(findConsultation(45)).toMatchObject({ status: 'COMPLETED', content: '다른 상담사가 고침' })
+  })
+
+  it('폼을 연 동안 상담을 다시 불러와도 다른 사람의 수정을 덮어쓰지 않는다', async () => {
+    const { router, user } = await leaveForOneMinute()
+    server.use(http.get('/api/consultations/45', () => problem(500, '일시적인 오류가 발생했습니다.')))
+    await act(() => router.navigate(PATH))
+    const retry = await screen.findByRole('button', { name: '다시 시도' })
+    await user.click(button('수정'))
+    server.resetHandlers()
+    Object.assign(findConsultation(45)!, { content: '다른 상담사가 고침', version: 1 })
+    await user.click(retry)
+    await waitFor(() => expect(retry).not.toBeInTheDocument())
+
+    await user.type(screen.getByLabelText('고객명'), '님')
+    await user.click(button('저장'))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('그사이 수정된 상담입니다.')
+    expect(findConsultation(45)).toMatchObject({ customerName: '김민수', content: '다른 상담사가 고침' })
   })
 
   it('다시 불러오다 실패하면 오류를 표시하고 기존 상담과 요약을 유지한다', async () => {

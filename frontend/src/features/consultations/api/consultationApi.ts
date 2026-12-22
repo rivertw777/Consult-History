@@ -7,6 +7,7 @@ import {
   type ConsultationPage,
   type ConsultationRequest,
   type ConsultationStats,
+  type ConsultationUpdateRequest,
 } from '../types'
 
 export function consultationListQuery(filter: ConsultationFilter, cursor?: string) {
@@ -49,7 +50,7 @@ export function useCreateConsultation() {
 export function useUpdateConsultation(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: ConsultationRequest) =>
+    mutationFn: (body: ConsultationUpdateRequest) =>
       request<ConsultationDetail>(`/consultations/${id}`, { method: 'PUT', body }),
     onSuccess: async (updated) => {
       const { queryKey } = consultationDetailQuery(id)

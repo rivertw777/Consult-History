@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useCreateConsultation } from '@/features/consultations/api/consultationApi'
 import { ConsultationForm } from '@/features/consultations/components/ConsultationForm'
 import type { ConsultationRequest } from '@/features/consultations/types'
@@ -30,7 +30,16 @@ export function ConsultationCreatePage() {
       <title>상담 등록 | Consult History</title>
       <h1 className="mb-5 flex h-10 items-center text-2xl font-extrabold tracking-tight">상담 등록</h1>
       <div className="border-line bg-surface rounded-2xl border p-6">
-        <ConsultationForm defaultValues={EMPTY_FORM} onSubmit={create} onCancel={() => void navigate('/')} />
+        <ConsultationForm
+          defaultValues={EMPTY_FORM}
+          onSubmit={create}
+          onCancel={() => void navigate('/')}
+          conflictAction={
+            <Link to="/" className="text-danger font-medium underline">
+              목록으로 가기
+            </Link>
+          }
+        />
       </div>
     </div>
   )
