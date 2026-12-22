@@ -106,6 +106,37 @@ class ConsultationMapperTest {
 
     @Nested
     @MybatisTest
+    @DisplayName("상담 한 건 조회")
+    class FindById {
+
+        @Test
+        @DisplayName("ID가 같은 상담을 상담 내용까지 모두 읽는다")
+        void readsEveryColumn() {
+            // given
+            Consultation stored = consultationMapper.insert(
+                    consultation("김민수", "01012345678", "COMPLAINT", CONSULTED_AT)).orElseThrow();
+            consultationMapper.insert(consultation("이영희", "01012345678", "COMPLAINT", CONSULTED_AT));
+
+            // when
+            Optional<Consultation> result = consultationMapper.findById(stored.getId());
+
+            // then
+            assertThat(result).get().usingRecursiveComparison().isEqualTo(stored);
+        }
+
+        @Test
+        @DisplayName("없는 ID면 빈 결과를 돌려준다")
+        void returnsEmptyWhenMissing() {
+            // when
+            Optional<Consultation> result = consultationMapper.findById(0L);
+
+            // then
+            assertThat(result).isEmpty();
+        }
+    }
+
+    @Nested
+    @MybatisTest
     @DisplayName("상담 목록 조회")
     class Search {
 

@@ -32,6 +32,14 @@ describe('상담 상세 화면', () => {
     expect(screen.getByRole('link', { name: '목록으로' })).toHaveAttribute('href', '/')
   })
 
+  it('ID가 서버의 숫자 범위를 벗어나도 안내와 목록 링크를 표시한다', async () => {
+    server.use(http.get('/api/consultations/:id', () => problem(400, '요청 형식이 올바르지 않습니다.')))
+    renderApp('/consultations/99999999999999999999')
+
+    expect(await screen.findByText('상담을 찾을 수 없습니다')).toBeVisible()
+    expect(screen.getByRole('link', { name: '목록으로' })).toHaveAttribute('href', '/')
+  })
+
   it('사이드바에서 상담 목록 메뉴가 선택되어 있고, 누르면 목록으로 간다', async () => {
     const { router, user } = renderApp(PATH)
     const menu = within(screen.getByRole('navigation', { name: '메뉴' })).getByRole('link', { name: '상담 목록' })

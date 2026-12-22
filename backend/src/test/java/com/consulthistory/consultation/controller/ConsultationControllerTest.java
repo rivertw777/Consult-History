@@ -341,6 +341,77 @@ class ConsultationControllerTest {
     }
 
     @Nested
+    @DisplayName("상담 상세 조회")
+    class Get {
+
+        @Test
+        @DisplayName("상담이 있으면 200과 상담 상세를 응답한다")
+        void respondsWithDetail() throws Exception {
+            // given
+            OffsetDateTime consultedAt = OffsetDateTime.parse("2026-12-01T10:30:00+09:00");
+            given(consultationService.get(1L)).willReturn(new ConsultationDetailResponse(
+                    1L, "김민수", "01012345678", ConsultationType.COMPLAINT, "첫 줄\n둘째 줄",
+                    consultedAt, ConsultationStatus.COMPLETED, consultedAt.plusMinutes(11), consultedAt.plusHours(1)));
+
+            // when
+            ResultActions result = mockMvc.perform(get("/api/consultations/1"));
+
+            // then
+            result.andExpect(status().isOk())
+                    .andExpect(content().json("""
+                            {
+                              "id": 1,
+                              "customerName": "김민수",
+                              "customerPhone": "01012345678",
+                              "type": "COMPLAINT",
+                              "content": "첫 줄\\n둘째 줄",
+                              "consultedAt": "2026-12-01T10:30:00+09:00",
+                              "status": "COMPLETED",
+                              "createdAt": "2026-12-01T10:41:00+09:00",
+                              "updatedAt": "2026-12-01T11:30:00+09:00"
+                            }
+                            """, JsonCompareMode.STRICT));
+        }
+
+        @Test
+        @DisplayName("없는 상담이면 404를 응답한다")
+        void respondsNotFound() throws Exception {
+            // given
+            given(consultationService.get(999L))
+                    .willThrow(new BusinessException(ConsultationExceptionCase.CONSULTATION_NOT_FOUND));
+
+            // when
+            ResultActions result = mockMvc.perform(get("/api/consultations/999"));
+
+            // then
+            result.andExpect(status().isNotFound())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(content().json("""
+                            {
+                              "title": "Not Found",
+                              "status": 404,
+                              "detail": "상담을 찾을 수 없습니다.",
+                              "instance": "/api/consultations/999"
+                            }
+                            """, JsonCompareMode.STRICT));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"abc", "1.5", "99999999999999999999"})
+        @DisplayName("ID가 숫자가 아니거나 범위를 벗어나면 errors 없이 400을 응답한다")
+        void respondsBadRequest(String id) throws Exception {
+            // when
+            ResultActions result = mockMvc.perform(get("/api/consultations/" + id));
+
+            // then
+            result.andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("요청 형식이 올바르지 않습니다."))
+                    .andExpect(jsonPath("$.errors").doesNotExist());
+            then(consultationService).should(never()).get(any());
+        }
+    }
+
+    @Nested
     @DisplayName("상담 목록 조회")
     class Search {
 
