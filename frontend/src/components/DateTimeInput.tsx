@@ -6,7 +6,8 @@ import { Button } from './Button'
 type DateTimeInputProps = Omit<ComponentProps<'input'>, 'type' | 'max'> & {
   pickedValue: string | undefined
   minDate: string
-  maxDate: string
+  // 값으로 받으면 자정을 넘긴 폼에서 새 날짜를 고를 수 없다
+  getMaxDate: () => string
   onPick: (value: string) => void
 }
 
@@ -22,12 +23,12 @@ function toDraft(value: string | undefined, minDate: string, maxDate: string) {
   const [date = '', time = ''] = (value ?? '').split('T')
   const [hour = '', minute = ''] = time.split(':')
   const isInRange = date >= minDate && date <= maxDate
-  return { date: isInRange ? date : '', hour, minute, month: (isInRange ? date : maxDate).slice(0, 7) }
+  return { maxDate, date: isInRange ? date : '', hour, minute, month: (isInRange ? date : maxDate).slice(0, 7) }
 }
 
-export function DateTimeInput({ pickedValue, minDate, maxDate, onPick, className = '', ...input }: DateTimeInputProps) {
+export function DateTimeInput({ pickedValue, minDate, getMaxDate, onPick, className = '', ...input }: DateTimeInputProps) {
   const pickerId = useId()
-  const [draft, setDraft] = useState(() => toDraft(pickedValue, minDate, maxDate))
+  const [draft, setDraft] = useState(() => toDraft(pickedValue, minDate, getMaxDate()))
   const update = (change: Partial<typeof draft>) => setDraft((current) => ({ ...current, ...change }))
 
   const { firstWeekday, dates } = calendarOf(draft.month)
@@ -58,7 +59,7 @@ export function DateTimeInput({ pickedValue, minDate, maxDate, onPick, className
         aria-label="날짜와 시각 선택"
         onBeforeToggle={(event) => {
           if (event.target === event.currentTarget && event.newState === 'open') {
-            setDraft(toDraft(pickedValue, minDate, maxDate))
+            setDraft(toDraft(pickedValue, minDate, getMaxDate()))
           }
         }}
         className="border-line bg-surface text-ink shadow-ink/10 m-auto w-76 rounded-2xl border p-4 shadow-xl supports-[position-area:bottom]:mx-0 supports-[position-area:bottom]:my-1.5 [position-area:bottom_span-left] [position-try-fallbacks:flip-block]"
@@ -79,7 +80,7 @@ export function DateTimeInput({ pickedValue, minDate, maxDate, onPick, className
           <button
             type="button"
             aria-label="다음 달"
-            disabled={draft.month >= maxDate.slice(0, 7)}
+            disabled={draft.month >= draft.maxDate.slice(0, 7)}
             onClick={() => update({ month: addMonths(draft.month, 1) })}
             className={ICON_BUTTON}
           >
@@ -99,7 +100,7 @@ export function DateTimeInput({ pickedValue, minDate, maxDate, onPick, className
               type="button"
               aria-label={`${year}년 ${month}월 ${index + 1}일`}
               aria-pressed={date === draft.date}
-              disabled={date < minDate || date > maxDate}
+              disabled={date < minDate || date > draft.maxDate}
               onClick={() => update({ date })}
               style={index === 0 ? { gridColumnStart: firstWeekday + 1 } : undefined}
               className="enabled:hover:bg-accent-soft enabled:hover:text-accent aria-pressed:bg-accent! aria-pressed:text-surface! grid size-8 place-items-center rounded-full transition aria-pressed:font-semibold disabled:opacity-30"

@@ -95,7 +95,7 @@ export function ConsultationForm({ defaultValues, onSubmit, onCancel, conflictAc
               {...register('consultedAt')}
               pickedValue={consultedAt}
               minDate="2000-01-01"
-              maxDate={today()}
+              getMaxDate={today}
               onPick={(value) => setValue('consultedAt', value, { shouldDirty: true, shouldValidate: true })}
             />
           )}
