@@ -153,6 +153,6 @@ describe('통계 화면', () => {
     server.resetHandlers()
     await user.click(screen.getByRole('button', { name: '다시 시도' }))
     await expectTypeCounts(1, 1, 0, 0)
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   })
 })

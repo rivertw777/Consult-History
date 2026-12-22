@@ -41,8 +41,12 @@ public class ConsultationService {
 
     @Transactional(readOnly = true)
     public ConsultationDetailResponse get(Long id) {
+        return ConsultationDetailResponse.from(getConsultation(id));
+    }
+
+    @Transactional(readOnly = true)
+    public Consultation getConsultation(Long id) {
         return consultationMapper.findById(id)
-                .map(ConsultationDetailResponse::from)
                 .orElseThrow(() -> new BusinessException(ConsultationExceptionCase.CONSULTATION_NOT_FOUND));
     }
 

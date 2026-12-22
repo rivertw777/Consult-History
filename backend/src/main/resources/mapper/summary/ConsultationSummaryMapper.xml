@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.consulthistory.summary.mapper.ConsultationSummaryMapper">
+
+    <insert id="insert">
+        INSERT INTO consultation_summary (consultation_id, summary, category, sentiment, provider, model, content_hash)
+        VALUES (#{summary.consultationId}, #{summary.summary}, #{summary.category}, #{summary.sentiment},
+                #{summary.provider}, #{summary.model}, sha256(convert_to(#{content}, 'UTF8')))
+    </insert>
+
+    <select id="findLatestByConsultationId" resultType="com.consulthistory.summary.domain.ConsultationSummary">
+        SELECT s.consultation_id, s.summary, s.category, s.sentiment, s.provider, s.model, s.created_at,
+               s.content_hash != sha256(convert_to(c.content, 'UTF8')) AS content_changed
+        FROM consultation_summary s
+        JOIN consultation c ON c.id = s.consultation_id
+        WHERE s.consultation_id = #{consultationId}
+        ORDER BY s.id DESC
+        LIMIT 1
+    </select>
+
+</mapper>

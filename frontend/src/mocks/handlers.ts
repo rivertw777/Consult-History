@@ -6,7 +6,7 @@ import type {
   ConsultationUpdateRequest,
   StatsPeriod,
 } from '@/features/consultations/types'
-import type { Summary } from '@/features/summary/types'
+import type { Summary, SummaryJob } from '@/features/summary/types'
 import { findConsultation, isDuplicate, store } from './consultationStore'
 
 export function problem(status: number, detail: string, errors?: { field: string; message: string }[]) {
@@ -111,23 +111,52 @@ export const handlers = [
 
   http.get('/api/consultations/:id/summary', async ({ params }) => {
     await delay()
-    const summary = store.summaries.get(Number(params.id))
-    return summary ? HttpResponse.json(summary) : problem(404, '아직 요약이 없습니다.')
+    const id = Number(params.id)
+    const saved = store.summaries.get(id)
+    if (!saved) return problem(404, '아직 요약이 없습니다.')
+    return HttpResponse.json({ ...saved.summary, contentChanged: findConsultation(id)?.content !== saved.content })
   }),
 
-  http.post('/api/consultations/:id/summary', async ({ params }) => {
+  http.post('/api/consultations/:id/summary-job', async ({ params }) => {
     await delay()
     const found = findConsultation(Number(params.id))
     if (!found) return notFound()
-    const summary: Summary = {
+    const latest = store.summaryJobs.get(found.id)
+    if (latest?.status === 'PENDING') return HttpResponse.json(latest, { status: 202 })
+    const job: SummaryJob = {
+      id: (latest?.id ?? 0) + 1,
       consultationId: found.id,
-      summary: found.content.split('\n').filter(Boolean).slice(0, 3).join('\n'),
-      category: found.content.includes('요금') ? 'BILLING' : found.content.includes('해지') ? 'CANCELLATION' : 'ETC',
-      sentiment: found.type === 'COMPLAINT' ? 'NEGATIVE' : 'NEUTRAL',
-      model: 'mock',
+      status: 'PENDING',
       createdAt: new Date().toISOString(),
     }
-    store.summaries.set(found.id, summary)
-    return HttpResponse.json(summary)
+    store.summaryJobs.set(found.id, job)
+    return HttpResponse.json(job, { status: 202 })
+  }),
+
+  // 워커가 없으므로 진행 중인 작업은 상태를 조회할 때 끝낸다
+  http.get('/api/consultations/:id/summary-job', async ({ params }) => {
+    await delay()
+    const id = Number(params.id)
+    const job = store.summaryJobs.get(id)
+    if (!job) return problem(404, '요약을 요청한 적이 없습니다.')
+    if (job.status !== 'PENDING') return HttpResponse.json(job)
+    summarize(id)
+    const finished: SummaryJob = { ...job, status: 'SUCCEEDED' }
+    store.summaryJobs.set(id, finished)
+    return HttpResponse.json(finished)
   }),
 ]
+
+function summarize(id: number) {
+  const { content, type } = findConsultation(id)!
+  const summary: Summary = {
+    consultationId: id,
+    summary: content.split('\n').filter(Boolean).slice(0, 3).join('\n'),
+    category: content.includes('요금') ? 'BILLING' : content.includes('해지') ? 'CANCELLATION' : 'ETC',
+    sentiment: type === 'COMPLAINT' ? 'NEGATIVE' : 'NEUTRAL',
+    model: 'mock',
+    createdAt: new Date().toISOString(),
+    contentChanged: false,
+  }
+  store.summaries.set(id, { summary, content })
+}

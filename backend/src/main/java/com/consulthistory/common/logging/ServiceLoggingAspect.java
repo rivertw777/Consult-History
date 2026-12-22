@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -14,6 +15,10 @@ class ServiceLoggingAspect {
 
     @Around("within(com.consulthistory..service..*)")
     Object logServiceCall(ProceedingJoinPoint joinPoint) throws Throwable {
+        // 요약 워커가 1초마다 작업을 찾는 호출은 요청 ID가 없다
+        if (MDC.get("requestId") == null) {
+            return joinPoint.proceed();
+        }
         String method = joinPoint.getSignature().getDeclaringType().getSimpleName()
                 + "." + joinPoint.getSignature().getName();
         long start = System.nanoTime();

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.consulthistory.summary.mapper.SummaryJobMapper">
+
+    <sql id="columns">id, consultation_id, status, attempts, created_at</sql>
+
+    <select id="insert" resultType="com.consulthistory.summary.domain.SummaryJob"
+            affectData="true" flushCache="true">
+        INSERT INTO summary_job (consultation_id)
+        SELECT id FROM consultation WHERE id = #{consultationId}
+        ON CONFLICT (consultation_id) WHERE status IN ('PENDING', 'RUNNING') DO NOTHING
+        RETURNING <include refid="columns"/>
+    </select>
+
+    <select id="findLatestByConsultationId" resultType="com.consulthistory.summary.domain.SummaryJob">
+        SELECT <include refid="columns"/>
+        FROM summary_job
+        WHERE consultation_id = #{consultationId}
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <!-- 2분은 LLM 제한 시간(spring.ai.anthropic.timeout)보다 충분히 길어야 처리 중인 작업을 뺏지 않는다 -->
+    <!-- spy.properties가 SKIP LOCKED로 이 쿼리를 찾아 로그에서 뺀다 -->
+    <select id="claimNext" resultType="com.consulthistory.summary.domain.SummaryJob"
+            affectData="true" flushCache="true">
+        UPDATE summary_job
+        SET status = 'RUNNING', attempts = attempts + 1, started_at = now()
+        WHERE id = (
+            SELECT id
+            FROM summary_job
+            WHERE (status = 'PENDING' AND run_after &lt;= now())
+               OR (status = 'RUNNING' AND started_at &lt; now() - interval '2 minutes')
+            ORDER BY run_after, id
+            LIMIT 1
+            FOR UPDATE SKIP LOCKED
+        )
+        RETURNING <include refid="columns"/>
+    </select>
+
+    <update id="complete">
+        UPDATE summary_job
+        SET status = 'SUCCEEDED', failure_reason = NULL, finished_at = now()
+        WHERE id = #{id} AND status = 'RUNNING' AND attempts = #{attempts}
+    </update>
+
+    <update id="retry">
+        UPDATE summary_job
+        SET status = 'PENDING', failure_reason = #{reason}, run_after = now() + #{delaySeconds} * interval '1 second'
+        WHERE id = #{job.id} AND status = 'RUNNING' AND attempts = #{job.attempts}
+    </update>
+
+    <update id="fail">
+        UPDATE summary_job
+        SET status = 'FAILED', failure_reason = #{reason}, finished_at = now()
+        WHERE id = #{job.id} AND status = 'RUNNING' AND attempts = #{job.attempts}
+    </update>
+
+</mapper>
