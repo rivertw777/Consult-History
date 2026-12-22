@@ -1,8 +1,12 @@
 package com.consulthistory.consultation.mapper;
 
 import com.consulthistory.consultation.domain.Consultation;
+import com.consulthistory.consultation.dto.ConsultationCursor;
+import com.consulthistory.consultation.dto.ConsultationSearchRequest;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 @Mapper
@@ -10,4 +14,8 @@ public interface ConsultationMapper {
 
     // 같은 상담이 이미 있으면 저장하지 않고 빈 값을 돌려준다
     Optional<Consultation> insert(Consultation consultation);
+
+    // 다음 페이지가 있는지 알 수 있게 size보다 한 건 더 읽는다. content는 읽지 않아 null이다
+    List<Consultation> search(@Param("cursor") ConsultationCursor cursor,
+                              @Param("request") ConsultationSearchRequest request);
 }

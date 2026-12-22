@@ -1,30 +1,40 @@
 package com.consulthistory.consultation.service;
 
+import com.consulthistory.common.dto.PageResponse;
 import com.consulthistory.common.exception.BusinessException;
 import com.consulthistory.consultation.domain.Consultation;
 import com.consulthistory.consultation.domain.ConsultationStatus;
 import com.consulthistory.consultation.domain.ConsultationType;
 import com.consulthistory.consultation.dto.ConsultationCreateRequest;
+import com.consulthistory.consultation.dto.ConsultationCursor;
 import com.consulthistory.consultation.dto.ConsultationDetailResponse;
+import com.consulthistory.consultation.dto.ConsultationListItemResponse;
+import com.consulthistory.consultation.dto.ConsultationSearchRequest;
 import com.consulthistory.consultation.exception.ConsultationExceptionCase;
 import com.consulthistory.consultation.mapper.ConsultationMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
 class ConsultationServiceTest {
@@ -86,5 +96,101 @@ class ConsultationServiceTest {
                         assertThat(ex.getExceptionCase()).isEqualTo(ConsultationExceptionCase.DUPLICATE_CONSULTATION));
             }
         }
+    }
+
+    @Nested
+    @DisplayName("상담 목록 조회")
+    class Search {
+
+        private static final ConsultationSearchRequest FIRST_PAGE =
+                new ConsultationSearchRequest(null, 2, null, null, null);
+
+        @Nested
+        @DisplayName("페이지 크기보다 많이 조회됐을 때")
+        class WhenMoreRemain {
+
+            @Test
+            @DisplayName("페이지 크기만큼만 담고, 마지막 상담을 다음 커서로 응답한다")
+            void respondsWithNextCursor() {
+                // given
+                Consultation first = consultation(3L);
+                Consultation last = consultation(2L);
+                given(consultationMapper.search(null, FIRST_PAGE)).willReturn(List.of(first, last, consultation(1L)));
+
+                // when
+                PageResponse<ConsultationListItemResponse> response = consultationService.search(FIRST_PAGE);
+
+                // then
+                assertThat(response).isEqualTo(new PageResponse<>(
+                        List.of(ConsultationListItemResponse.from(first), ConsultationListItemResponse.from(last)),
+                        "MjAyNi0xMi0wMVQxMDozMCswOTowMF8y"));
+            }
+        }
+
+        @Nested
+        @DisplayName("더 조회할 상담이 없을 때")
+        class WhenNothingRemains {
+
+            @ParameterizedTest
+            @ValueSource(ints = {0, 1, 2})
+            @DisplayName("조회된 상담만 담고, 다음 커서는 비운다")
+            void respondsWithoutNextCursor(int count) {
+                // given
+                List<Consultation> found = LongStream.rangeClosed(1, count)
+                        .mapToObj(ConsultationServiceTest::consultation).toList();
+                given(consultationMapper.search(null, FIRST_PAGE)).willReturn(found);
+
+                // when
+                PageResponse<ConsultationListItemResponse> response = consultationService.search(FIRST_PAGE);
+
+                // then
+                assertThat(response.items()).hasSize(count);
+                assertThat(response.nextCursor()).isNull();
+            }
+        }
+
+        @Nested
+        @DisplayName("커서가 있을 때")
+        class WhenCursorIsGiven {
+
+            @Test
+            @DisplayName("앞 응답의 다음 커서를 상담 일시와 ID로 풀어 조회한다")
+            void searchesAfterCursor() {
+                // given
+                ConsultationCursor cursor = new ConsultationCursor(REQUEST.consultedAt(), 2L);
+                ConsultationSearchRequest request =
+                        new ConsultationSearchRequest(cursor.encode(), 2, null, null, null);
+
+                // when
+                consultationService.search(request);
+
+                // then
+                then(consultationMapper).should().search(cursor, request);
+            }
+
+            @ParameterizedTest
+            @ValueSource(strings = {"abc", "한글", "MjAyNi0xMi0wMVQxMDozMCswOTowMA", "MjAyNi0xMi0wMVQxMDozMCswOTowMF9h", "7Ja07KCcXzE",
+                    "KzMwMDAwMC0wMS0wMVQwMDowMFpfMQ", "LTUwMDAtMDEtMDFUMDA6MDBaXzE"})
+            @DisplayName("서버가 발급한 형식이 아니거나 일시가 DB 범위를 벗어나면 조회하지 않고 예외를 던진다")
+            void throwsInvalidCursor(String cursor) {
+                // given
+                ConsultationSearchRequest request = new ConsultationSearchRequest(cursor, 2, null, null, null);
+
+                // when
+                Throwable thrown = catchThrowable(() -> consultationService.search(request));
+
+                // then
+                assertThat(thrown).isInstanceOfSatisfying(BusinessException.class, ex ->
+                        assertThat(ex.getExceptionCase()).isEqualTo(ConsultationExceptionCase.INVALID_CURSOR));
+                then(consultationMapper).should(never()).search(any(), any());
+            }
+        }
+    }
+
+    private static Consultation consultation(long id) {
+        Consultation consultation = Consultation.create("김민수", "01012345678", ConsultationType.COMPLAINT,
+                null, REQUEST.consultedAt(), ConsultationStatus.IN_PROGRESS);
+        ReflectionTestUtils.setField(consultation, "id", id);
+        return consultation;
     }
 }

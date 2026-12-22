@@ -2,7 +2,8 @@ name: consult-history
 
 services:
   db:
-    image: postgres:18-alpine
+    image: consult-history-db:18
+    build: ./postgres
     ports:
       - "127.0.0.1:${POSTGRES_PORT}:5432"
     environment:

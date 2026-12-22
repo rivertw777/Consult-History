@@ -39,6 +39,6 @@ Before writing, try a better name or a test. If deleting the comment loses nothi
 customerName = customerName.strip();
 
 // Good: 코드에 없는 이유를 말한다
-// 검색 조건에 고객명이 들어 있어 쿼리 문자열은 남기지 않는다
-String target = request.getMethod() + " " + request.getRequestURI();
+// 예외가 필터까지 올라오면 응답 상태가 아직 200이다
+int status = HttpStatus.INTERNAL_SERVER_ERROR.value();
 ```

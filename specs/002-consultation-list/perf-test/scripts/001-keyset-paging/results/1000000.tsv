@@ -1,0 +1,8 @@
+case	run1	run2	run3	median_ms
+count	22.893	22.958	23.166	22.958
+offset-first	0.111	0.116	0.109	0.111
+keyset-first	0.109	0.106	0.108	0.108
+offset-middle	262.118	261.779	258.195	261.779
+keyset-middle	0.125	0.133	0.130	0.130
+offset-last	328.562	330.182	332.977	330.182
+keyset-last	0.154	0.152	0.156	0.154

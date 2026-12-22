@@ -5,7 +5,7 @@
 ## 기술 스택
 
 - Backend: Java 25, Spring Boot 4.2, MyBatis
-- DB: PostgreSQL 18
+- DB: PostgreSQL 18 (`pg_bigm`)
 - 테스트: JUnit 5, Testcontainers, ArchUnit
 - 실행 환경: Docker Compose, GitHub Actions(CI)
 
@@ -27,6 +27,11 @@ make stop
 ## 문서
 
 - [데이터 모델](docs/001-data-model.md)
+- 성능 테스트
+  - [키셋 페이징](specs/002-consultation-list/perf-test/001-keyset-paging.md)
+  - [고객명 검색](specs/002-consultation-list/perf-test/002-customer-name-search.md)
+  - [유형·상태 필터](specs/002-consultation-list/perf-test/003-filter.md)
 - 기능 스펙
   - [상담 이력 등록](specs/001-consultation-create/spec.md)
+  - [상담 이력 목록 조회](specs/002-consultation-list/spec.md)
 - [Git 컨벤션](.github/CONTRIBUTING.md)

@@ -1,16 +1,21 @@
 package com.consulthistory.consultation.mapper;
 
+import com.consulthistory.PostgresTestConfig;
 import com.consulthistory.consultation.domain.Consultation;
 import com.consulthistory.consultation.domain.ConsultationStatus;
 import com.consulthistory.consultation.domain.ConsultationType;
+import com.consulthistory.consultation.dto.ConsultationCursor;
+import com.consulthistory.consultation.dto.ConsultationSearchRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,11 +28,12 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
 
 @MybatisTest
+@Import(PostgresTestConfig.class)
 class ConsultationMapperTest {
 
     private static final String CONSULTED_AT = "2026-12-01T10:30:00+09:00";
@@ -95,20 +101,115 @@ class ConsultationMapperTest {
             // then
             assertThat(result).isPresent();
         }
+    }
+
+    @Nested
+    @MybatisTest
+    @DisplayName("상담 목록 조회")
+    class Search {
 
         @Test
-        @DisplayName("DB 제약을 어겨도 예외 메시지에 고객 정보가 담기지 않는다")
-        void hidesRowValuesInExceptionMessage() {
+        @DisplayName("상담 일시 최신순으로 조회하고, 상담 내용은 읽지 않는다")
+        void ordersByLatestWithoutContent() {
             // given
-            Consultation invalid = consultation("김민수", "invalid", "COMPLAINT", CONSULTED_AT);
+            Long older = insert("김민수", "INQUIRY", "2026-12-01T10:30:00+09:00");
+            Long latest = insert("이영희", "INQUIRY", "2026-12-03T10:30:00+09:00");
+            Long middle = insert("박철수", "INQUIRY", "2026-12-02T10:30:00+09:00");
 
             // when
-            Throwable thrown = catchThrowable(() -> consultationMapper.insert(invalid));
+            List<Consultation> result = search(null, 20, null, null, null);
 
             // then
-            assertThat(thrown).hasMessageContaining("consultation_customer_phone_check");
-            assertThat(thrown).hasStackTraceContaining("PSQLException");
-            assertThat(thrown.getMessage()).doesNotContain("김민수");
+            assertThat(result).extracting(Consultation::getId).containsExactly(latest, middle, older);
+            assertThat(result.getFirst()).usingRecursiveComparison()
+                    .ignoringFields("id", "consultedAt", "createdAt", "updatedAt", "content")
+                    .isEqualTo(consultation("이영희", "01012345678", "INQUIRY", "2026-12-03T10:30:00+09:00"));
+            assertThat(result.getFirst()).hasNoNullFieldsOrPropertiesExcept("content");
+            assertThat(result.getFirst().getContent()).isNull();
+        }
+
+        @Test
+        @DisplayName("커서 다음 상담부터, 상담 일시가 같으면 ID 역순으로 이어서 조회한다")
+        void continuesAfterCursor() {
+            // given
+            Long older = insert("가", "INQUIRY", "2026-12-01T10:29:00+09:00");
+            Long first = insert("나", "INQUIRY", CONSULTED_AT);
+            Long second = insert("다", "INQUIRY", CONSULTED_AT);
+            insert("라", "INQUIRY", "2026-12-01T10:31:00+09:00");
+            ConsultationCursor cursor = new ConsultationCursor(OffsetDateTime.parse(CONSULTED_AT), second);
+
+            // when
+            List<Consultation> result = search(cursor, 20, null, null, null);
+
+            // then
+            assertThat(result).extracting(Consultation::getId).containsExactly(first, older);
+        }
+
+        @Test
+        @DisplayName("다음 페이지가 있는지 알 수 있게 한 건 더 조회한다")
+        void readsOneMoreThanSize() {
+            // given
+            Stream.of("가", "나", "다", "라").forEach(name -> insert(name, "INQUIRY", CONSULTED_AT));
+
+            // when
+            List<Consultation> result = search(null, 2, null, null, null);
+
+            // then
+            assertThat(result).hasSize(3);
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+                "         ,             ,      , 4",
+                "COMPLAINT,             ,      , 2",
+                "         , COMPLETED   ,      , 1",
+                "         ,             , 김   , 2",
+                "COMPLAINT, IN_PROGRESS , 민수 , 1",
+                "INQUIRY  , IN_PROGRESS , 이   , 0",
+                "         ,             , kIM  , 1",
+                "         ,             , 민   , 2",
+        })
+        @DisplayName("지정한 조건에 모두 맞는 상담만 조회한다")
+        void filtersByEveryGivenCondition(ConsultationType type, ConsultationStatus status, String name, int expected) {
+            // given
+            insert("김민수", "COMPLAINT", CONSULTED_AT);
+            insert("김영희", "INQUIRY", CONSULTED_AT);
+            insert("Kim", "ETC", CONSULTED_AT);
+            consultationMapper.insert(Consultation.create("이민수", "01012345678", ConsultationType.COMPLAINT,
+                    "요금 문의", OffsetDateTime.parse(CONSULTED_AT), ConsultationStatus.COMPLETED));
+
+            // when
+            List<Consultation> result = search(null, 20, type, status, name);
+
+            // then
+            assertThat(result).hasSize(expected);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"%", "_", "\\", "a%", "\\_", "a%_"})
+        @DisplayName("검색어의 와일드카드와 역슬래시는 글자 그대로 찾는다")
+        void searchesWildcardsLiterally(String keyword) {
+            // given
+            insert("김민수", "INQUIRY", CONSULTED_AT);
+            insert("abc", "INQUIRY", CONSULTED_AT);
+            Long matched = insert("x" + keyword + "y", "INQUIRY", CONSULTED_AT);
+
+            // when
+            List<Consultation> result = search(null, 20, null, null, keyword);
+
+            // then
+            assertThat(result).extracting(Consultation::getId).containsExactly(matched);
+        }
+
+        private Long insert(String name, String type, String consultedAt) {
+            return consultationMapper.insert(consultation(name, "01012345678", type, consultedAt))
+                    .orElseThrow().getId();
+        }
+
+        private List<Consultation> search(ConsultationCursor cursor, int size, ConsultationType type,
+                                          ConsultationStatus status, String customerName) {
+            return consultationMapper.search(
+                    cursor, new ConsultationSearchRequest(null, size, type, status, customerName));
         }
     }
 

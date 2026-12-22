@@ -61,8 +61,8 @@ resources/mapper/<domain>/<Entity>Mapper.xml
 - Request validation mirrors the DB `CHECK` constraints (both on purpose).
 - Domain → response via static `from(...)` on the response record.
 - Query-string input binds into one record via `@Valid @ModelAttribute`.
-- Paging: `page` 0-based, `size` capped by `@Max`; return `PageResponse<T>`,
-  never Spring's `Page`.
+- Paging is keyset: `cursor` in, `nextCursor` out, `size` capped by `@Max`; return
+  `PageResponse<T>`. Never `OFFSET`, a total count or Spring's `Page`.
 
 ## Service
 
@@ -88,8 +88,8 @@ resources/mapper/<domain>/<Entity>Mapper.xml
 - Hand-written native PostgreSQL.
 - `INSERT`/`UPDATE ... RETURNING` is mapped as `<select affectData="true" flushCache="true">`.
 - `@Param` when a method has more than one parameter; single-row lookups return `Optional<T>`.
-- Dynamic filters use `<where>` + `<if>`; list and `COUNT(*)` share the condition
-  via `<sql id>` + `<include>`.
+- Dynamic filters use `<where>` + `<if>`; queries that share a condition
+  use `<sql id>` + `<include>`.
 - List ordering has a unique tie-breaker (`id`) so pages stay stable.
 
 ## Client

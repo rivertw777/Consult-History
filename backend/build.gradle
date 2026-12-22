@@ -29,6 +29,7 @@ dependencies {
 	compileOnly 'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok'
 
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
 	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
 	testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:4.1.0'
@@ -44,7 +45,7 @@ tasks.named('bootJar') {
 tasks.named('test') {
 	useJUnitPlatform()
 	// 입력으로 등록하지 않으면 스키마만 바뀌었을 때 Gradle이 테스트를 건너뛴다
-	inputs.file('../docker/postgres/init.sql')
+	inputs.dir('../docker/postgres')
 	systemProperty 'spring.profiles.active', 'test'
 	// PgJDBC가 JVM 타임존을 DB 세션에 보내므로 docker/compose.yaml의 TZ와 맞춘다
 	systemProperty 'user.timezone', 'Asia/Seoul'
