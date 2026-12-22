@@ -57,11 +57,12 @@ npm run dev:mock   # http://localhost:3000
 |------|-----|------|
 | 상담 이력 등록 | O | O |
 | 상담 이력 목록 조회 | O | O |
-| 상담 이력 상세 조회·수정 | 미구현 | O |
+| 상담 이력 상세 조회 | O | O |
+| 상담 이력 수정 | 미구현 | O |
 | 통계 요약 | 미구현 | O |
 | AI 요약 | 미구현 | O |
 
-API가 없는 화면은 목 서버로 확인할 수 있습니다. 실제 백엔드에 연결하면 통계 화면에는 오류가, 상세 화면에는 "상담을 찾을 수 없습니다"가 표시됩니다.
+API가 없는 화면은 목 서버로 확인할 수 있습니다. 실제 백엔드에 연결하면 통계 화면과 상담 수정, AI 요약에서 오류가 표시됩니다.
 
 ## 문서
 
@@ -73,7 +74,8 @@ API가 없는 화면은 목 서버로 확인할 수 있습니다. 실제 백엔�
 - 기능 스펙
   - [상담 이력 등록](specs/001-consultation-create/spec.md)
   - [상담 이력 목록 조회](specs/002-consultation-list/spec.md)
-  - [상담 이력 상세 조회·수정](specs/003-consultation-detail-update/spec.md)
-  - [통계 요약](specs/004-consultation-stats/spec.md)
-  - [AI 요약](specs/005-consultation-summary/spec.md)
+  - [상담 이력 상세 조회](specs/003-consultation-detail/spec.md)
+  - [상담 이력 수정](specs/004-consultation-update/spec.md)
+  - [통계 요약](specs/005-consultation-stats/spec.md)
+  - [AI 요약](specs/006-consultation-summary/spec.md)
 - [Git 컨벤션](.github/CONTRIBUTING.md)
