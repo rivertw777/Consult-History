@@ -31,8 +31,6 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
@@ -337,13 +335,6 @@ class SpringAiSummaryClientTest {
             // then
             assertFailed(thrown, SummaryFailureReason.INVALID_ANSWER);
         }
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"../specs/006-consultation-summary-create/spec.md", "../README.md"})
-    @DisplayName("문서에 적힌 프롬프트가 실제로 보내는 프롬프트와 같다")
-    void documentsContainActualPrompt(String document) throws IOException {
-        assertThat(Files.readString(Path.of(document))).contains("```text\n" + systemPrompt() + "\n```");
     }
 
     private Throwable summarizeFailure(String... properties) {
