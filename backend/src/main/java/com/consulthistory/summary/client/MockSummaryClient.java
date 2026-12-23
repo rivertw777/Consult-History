@@ -30,7 +30,7 @@ class MockSummaryClient implements SummaryClient {
                 .map(String::strip)
                 .filter(line -> !line.isEmpty())
                 .limit(3)
-                .map(MockSummaryClient::shorten)
+                .map(line -> line.substring(0, Math.min(line.length(), LINE_LENGTH)))
                 .toList();
         return SummaryResult.of(lines, categoryOf(content), sentimentOf(content),
                 SummaryProvider.MOCK, "mock");
@@ -43,12 +43,6 @@ class MockSummaryClient implements SummaryClient {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Mock summary was interrupted", e);
         }
-    }
-
-    private static String shorten(String line) {
-        return line.codePointCount(0, line.length()) <= LINE_LENGTH
-                ? line
-                : line.substring(0, line.offsetByCodePoints(0, LINE_LENGTH));
     }
 
     private static SummaryCategory categoryOf(String content) {

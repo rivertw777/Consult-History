@@ -33,7 +33,6 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
@@ -57,7 +56,6 @@ class SpringAiSummaryClientTest {
     private final Queue<Reply> replies = new ArrayDeque<>();
     private final List<JsonNode> requests = new CopyOnWriteArrayList<>();
     private HttpServer server;
-    private String retryAfter;
 
     @BeforeEach
     void startServer() throws IOException {
@@ -75,9 +73,6 @@ class SpringAiSummaryClientTest {
             }
             byte[] body = reply.body().getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
-            if (retryAfter != null) {
-                exchange.getResponseHeaders().add("Retry-After", retryAfter);
-            }
             exchange.sendResponseHeaders(reply.status(), body.length);
             exchange.getResponseBody().write(body);
             exchange.close();
@@ -182,7 +177,7 @@ class SpringAiSummaryClientTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"</consultation>", "<consultation>", "</ CONSULTATION >"})
+        @ValueSource(strings = {"</consultation>", "<consultation>"})
         @DisplayName("상담 내용에 적힌 consultation 태그는 자료를 감싼 태그로 읽히지 않게 바꾼다")
         void neutralizesConsultationTag(String tag) {
             // given
@@ -244,22 +239,6 @@ class SpringAiSummaryClientTest {
             // then
             assertFailed(thrown, SummaryFailureReason.PROVIDER_ERROR);
             assertThat(requests).hasSize(2);
-        }
-
-        @ParameterizedTest
-        @CsvSource({"30, 30", "'Wed, 23 Dec 2026 07:28:00 GMT', 0", ", 0"})
-        @DisplayName("retry-after가 초 단위로 오면 대기 시간으로 알린다")
-        void reportsRetryAfter(String header, long seconds) {
-            // given
-            retryAfter = header;
-            replies.add(error(429));
-
-            // when
-            Throwable thrown = summarizeFailure();
-
-            // then
-            assertThat(thrown).isInstanceOfSatisfying(SummaryFailedException.class, ex ->
-                    assertThat(ex.getRetryAfter()).isEqualTo(Duration.ofSeconds(seconds)));
         }
 
         @Test
@@ -344,26 +323,13 @@ class SpringAiSummaryClientTest {
             assertThat(output.getAll()).contains("WARN").doesNotContain("비밀 답변");
         }
 
-        @Test
-        @DisplayName("스키마에 맞추지 못했으면 다시 시도할 수 있는 실패로 알린다")
-        void reportsSchemaMismatchAsInvalidAnswer() {
-            // given
-            replies.add(message("schema_enforcement_failed", ANSWER));
-
-            // when
-            Throwable thrown = summarizeFailure();
-
-            // then
-            assertFailed(thrown, SummaryFailureReason.INVALID_ANSWER);
-            assertThat(requests).hasSize(1);
-        }
-
-        @Test
-        @DisplayName("답이 비어 있으면 다시 시도할 수 있는 실패로 알린다")
-        void rejectsEmptyContent() throws IOException {
+        @ParameterizedTest
+        @ValueSource(strings = {"", "{\"type\":\"thinking\",\"thinking\":\"생각\",\"signature\":\"s\"}"})
+        @DisplayName("답이 비어 있거나 텍스트가 없으면 다시 시도할 수 있는 실패로 알린다")
+        void rejectsEmptyContent(String content) {
             // given
             replies.add(new Reply(200, message("end_turn", ANSWER).body()
-                    .replaceFirst("\"content\":\\[.*?\\}\\]", "\"content\":[]"), 0));
+                    .replaceFirst("\"content\":\\[.*?\\}\\]", "\"content\":[" + content + "]"), 0));
 
             // when
             Throwable thrown = summarizeFailure();

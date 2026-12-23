@@ -20,7 +20,7 @@ class SummaryResultTest {
     @Test
     @DisplayName("줄 안의 줄바꿈은 공백으로 바꾸고, 앞뒤 공백과 빈 줄은 뺀다")
     void normalizesLines() {
-        assertThat(result(List.of(" 첫 줄\n이어짐 ", "", "  ", "둘째\u0000줄")).summary())
+        assertThat(result(List.of(" 첫 줄\n이어짐 ", "", "  ", "둘째\t줄")).summary())
                 .isEqualTo("첫 줄 이어짐\n둘째 줄");
     }
 

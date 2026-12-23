@@ -15,7 +15,6 @@ import com.consulthistory.consultation.dto.ConsultationStatsResponse;
 import com.consulthistory.consultation.dto.ConsultationUpdateRequest;
 import com.consulthistory.consultation.exception.ConsultationExceptionCase;
 import com.consulthistory.consultation.service.ConsultationService;
-import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -199,13 +198,11 @@ class ConsultationControllerTest {
             @ParameterizedTest
             @CsvSource(delimiter = '|', value = {
                     "김민수      | \\t\\n          | customerName  | 고객명을 입력해 주세요.",
-                    "김민수      | 김\\u0000      | customerName  | 사용할 수 없는 문자가 포함되어 있습니다.",
                     "01012345678 | 010 1234 5678   | customerPhone | 연락처는 숫자 8~15자리로 입력해 주세요.",
                     "01012345678 | +821012345678   | customerPhone | 연락처는 숫자 8~15자리로 입력해 주세요.",
                     "01012345678 | 1234567         | customerPhone | 연락처는 숫자 8~15자리로 입력해 주세요.",
                     "01012345678 | 1234567890123456 | customerPhone | 연락처는 숫자 8~15자리로 입력해 주세요.",
                     "요금 문의   | \\t\\n          | content       | 상담 내용을 입력해 주세요.",
-                    "요금 문의   | 요금\\u0000    | content       | 사용할 수 없는 문자가 포함되어 있습니다.",
                     "2026-12-01  | 2999-12-01      | consultedAt   | 상담 일시는 현재보다 늦을 수 없습니다.",
                     "2026-12-01T10:30:00 | 1999-12-31T23:59:59 | consultedAt | 상담 일시는 2000년 1월 1일 이후로 입력해 주세요.",
                     "2026-12-01  | -9999-01-01     | consultedAt   | 상담 일시는 2000년 1월 1일 이후로 입력해 주세요.",
@@ -508,10 +505,8 @@ class ConsultationControllerTest {
             @ParameterizedTest
             @CsvSource(delimiter = '|', value = {
                     "김민수      | \\t\\n        | customerName  | 고객명을 입력해 주세요.",
-                    "김민수      | 김\\u0000    | customerName  | 사용할 수 없는 문자가 포함되어 있습니다.",
                     "01012345678 | 010 1234 5678 | customerPhone | 연락처는 숫자 8~15자리로 입력해 주세요.",
                     "요금 문의   | \\t\\n        | content       | 상담 내용을 입력해 주세요.",
-                    "요금 문의   | 요금\\u0000  | content       | 사용할 수 없는 문자가 포함되어 있습니다.",
                     "2026-12-01  | 2999-12-01    | consultedAt   | 상담 일시는 현재보다 늦을 수 없습니다.",
                     "2026-12-01  | 1999-12-31    | consultedAt   | 상담 일시는 2000년 1월 1일 이후로 입력해 주세요.",
             })
@@ -746,7 +741,6 @@ class ConsultationControllerTest {
                     "type,         ABC,        값의 형식이 올바르지 않습니다.",
                     "status,       ABC,        값의 형식이 올바르지 않습니다.",
                     "sort,         ABC,        값의 형식이 올바르지 않습니다.",
-                    "customerName, 김\u0000수, 사용할 수 없는 문자가 포함되어 있습니다.",
             })
             @DisplayName("400과 해당 파라미터를 errors로 응답한다")
             void respondsWithViolation(String name, String value, String message) throws Exception {
@@ -766,23 +760,6 @@ class ConsultationControllerTest {
 
                 // then
                 expectOnlyViolation(result, "customerName", "검색어는 50자 이하로 입력해 주세요.");
-            }
-
-            @Test
-            @DisplayName("인코딩이 깨진 검색어는 400을 응답한다")
-            void rejectsUndecodableParameter() throws Exception {
-                // given
-                given(consultationService.search(any()))
-                        .willThrow(new InvalidParameterException("Parameter [customerName] with value [깨진검색어]"));
-
-                // when
-                ResultActions result = mockMvc.perform(get("/api/consultations"));
-
-                // then
-                result.andExpect(status().isBadRequest())
-                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                        .andExpect(jsonPath("$.detail").value("요청 형식이 올바르지 않습니다."))
-                        .andExpect(jsonPath("$.errors").doesNotExist());
             }
 
             private void expectOnlyViolation(ResultActions result, String field, String message) throws Exception {

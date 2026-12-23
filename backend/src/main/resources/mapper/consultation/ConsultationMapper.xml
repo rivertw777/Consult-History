@@ -80,14 +80,10 @@
     <select id="countByType" resultType="com.consulthistory.consultation.dto.ConsultationTypeCount">
         SELECT type,
                count(*) AS count,
-               count(*) FILTER (
-                   WHERE created_at &gt;= <include refid="todayStart"/>
-                     AND created_at &lt; <include refid="todayStart"/> + interval '24 hours'
-               ) AS today_count
+               count(*) FILTER (WHERE created_at &gt;= <include refid="todayStart"/>) AS today_count
         FROM consultation
         <if test="period.daysBeforeToday != null">
             WHERE created_at &gt;= <include refid="todayStart"/> - #{period.daysBeforeToday} * interval '24 hours'
-              AND created_at &lt; <include refid="todayStart"/> + interval '24 hours'
         </if>
         GROUP BY type
     </select>

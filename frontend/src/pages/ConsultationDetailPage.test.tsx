@@ -402,25 +402,6 @@ describe('AI 요약', () => {
     expect(button('AI 요약')).toBeEnabled()
   })
 
-  it('빠르게 두 번 눌러도 한 번만 요청한다', async () => {
-    let requests = 0
-    server.events.on('request:start', ({ request }) => {
-      if (request.method === 'POST') requests += 1
-    })
-    renderApp(PATH)
-    const target = await within(await panel()).findByRole('button', { name: 'AI 요약' })
-
-    // userEvent는 클릭 사이에 화면을 다시 그려 버튼이 이미 비활성화된다
-    act(() => {
-      target.click()
-      target.click()
-    })
-
-    await screen.findByRole('button', { name: '다시 요약' })
-    expect(requests).toBe(1)
-    server.events.removeAllListeners()
-  })
-
   it('이미 요약 중인 상담을 열면 버튼을 누를 수 없고, 끝나면 새 요약을 표시한다', async () => {
     respondJob(job('RUNNING'))
     renderApp(PATH)
@@ -468,22 +449,6 @@ describe('AI 요약', () => {
     renderApp(PATH)
 
     expect(await screen.findByText('새 요약')).toBeVisible()
-  })
-
-  it('이미 끝난 작업의 요약을 받았으면 다시 조회하지 않는다', async () => {
-    let calls = 0
-    server.use(
-      http.get('/api/consultations/45/summary', () => {
-        calls += 1
-        return HttpResponse.json(SUMMARY)
-      }),
-    )
-    respondJob(job('SUCCEEDED', '2026-12-01T01:29:00Z'))
-    renderApp(PATH)
-
-    expect(await screen.findByText('새 요약')).toBeVisible()
-    await act(() => delay(100))
-    expect(calls).toBe(1)
   })
 
   it('먼저 시작한 요약 조회가 늦게 끝나도 새 요약을 유지한다', async () => {

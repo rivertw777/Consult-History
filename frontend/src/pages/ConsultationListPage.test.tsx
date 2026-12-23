@@ -169,8 +169,8 @@ describe('상담 목록 화면', () => {
     expect(screen.getByLabelText('상담 유형')).toHaveDisplayValue('전체')
   })
 
-  it.each(['가'.repeat(51), '김\0수'])('URL의 검색어가 서버에서 거부될 값이면 무시한다', async (customerName) => {
-    renderApp(`/?${new URLSearchParams({ customerName })}`)
+  it('URL의 검색어가 50자를 넘으면 무시한다', async () => {
+    renderApp(`/?${new URLSearchParams({ customerName: '가'.repeat(51) })}`)
 
     expect(await rows()).toHaveLength(10)
     expect(screen.getByRole('searchbox', { name: '고객명 검색' })).toHaveValue('')

@@ -3,7 +3,6 @@ import { CalendarCheck, ChartColumn, type LucideIcon } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Loading } from '@/components/Loading'
-import { formatDateTime } from '@/lib/dateTime'
 import { consultationStatsQuery } from '../api/consultationApi'
 import {
   STATS_PERIOD_LABELS,
@@ -20,46 +19,30 @@ const formatShare = (value: number) =>
 
 export function StatsSummary() {
   const [period, setPeriod] = useState<StatsPeriod>('TODAY')
-  // 고른 기간의 응답만 쓰면 기간을 바꾸다 실패할 때 오늘 건수까지 사라진다
-  const today = useQuery(consultationStatsQuery('TODAY'))
-  const selected = useQuery(consultationStatsQuery(period))
-  const failed = [selected, today].filter((query) => query.error)
-  const error = failed[0]?.error
-
-  function changePeriod(next: StatsPeriod) {
-    setPeriod(next)
-    // 함께 조회하지 않으면 그사이 등록된 상담이 유형별 건수에만 더해진다
-    void today.refetch()
-  }
+  const { data: stats, error, isFetching, isPlaceholderData, refetch } = useQuery(consultationStatsQuery(period))
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col justify-center lg:min-h-[calc(100dvh-9.75rem)] lg:pb-28">
       {error && (
         <div className="mb-4">
-          <ErrorMessage
-            message={error.message}
-            // 기간이 오늘이면 둘이 같은 조회라 요청을 한 번만 보낸다
-            onRetry={() => failed.forEach((query) => void query.refetch({ cancelRefetch: false }))}
-            isRetrying={failed.some((query) => query.isFetching)}
-          />
+          <ErrorMessage message={error.message} onRetry={() => void refetch()} isRetrying={isFetching} />
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
         <Panel title="오늘 등록 건수" Icon={CalendarCheck}>
-          {today.data ? (
-            <div className="from-accent-soft to-surface flex flex-1 flex-col items-center justify-center gap-3 bg-linear-to-b py-8 tabular-nums">
+          {stats ? (
+            <div className="from-accent-soft to-surface flex flex-1 flex-col items-center justify-center bg-linear-to-b py-8 tabular-nums">
               <p className="text-accent flex items-baseline gap-1">
                 <span
-                  className={`font-bold tracking-tight ${today.data.todayCount < 1000 ? 'text-7xl lg:text-8xl' : 'text-6xl'}`}
+                  className={`font-bold tracking-tight ${stats.todayCount < 1000 ? 'text-7xl lg:text-8xl' : 'text-6xl'}`}
                 >
-                  {formatCount(today.data.todayCount)}
+                  {formatCount(stats.todayCount)}
                 </span>
                 <span className="text-xl font-semibold">건</span>
               </p>
-              <p className="text-ink-muted">{formatDateTime(new Date(today.dataUpdatedAt).toISOString()).slice(0, 10)} 기준</p>
             </div>
           ) : (
-            !today.error && <PanelLoading />
+            !error && <PanelLoading />
           )}
         </Panel>
 
@@ -70,7 +53,7 @@ export function StatsSummary() {
             <select
               aria-label="기간"
               value={period}
-              onChange={(event) => changePeriod(event.target.value as StatsPeriod)}
+              onChange={(event) => setPeriod(event.target.value as StatsPeriod)}
               className="border-control bg-surface h-9 w-30 rounded-full border px-4"
             >
               {STATS_PERIODS.map((value) => (
@@ -81,15 +64,15 @@ export function StatsSummary() {
             </select>
           }
         >
-          {selected.data ? (
+          {stats ? (
             <div
-              aria-busy={selected.isPlaceholderData}
-              className={`flex-1 p-5 ${selected.isPlaceholderData ? 'opacity-50' : ''}`}
+              aria-busy={isPlaceholderData}
+              className={`flex-1 p-5 ${isPlaceholderData ? 'opacity-50' : ''}`}
             >
-              <TypeTable counts={selected.data.typeCounts} />
+              <TypeTable counts={stats.typeCounts} />
             </div>
           ) : (
-            !selected.error && <PanelLoading />
+            !error && <PanelLoading />
           )}
         </Panel>
       </div>

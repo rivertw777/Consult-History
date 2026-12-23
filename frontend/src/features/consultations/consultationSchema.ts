@@ -4,7 +4,7 @@ import { STATUSES, TYPES } from './types'
 
 const MIN_CONSULTED_AT = new Date('2000-01-01T00:00:00+09:00')
 
-// 문구와 규칙은 백엔드 ConsultationCreateRequest와 같아야 한다. NUL 문자는 서버만 확인한다
+// 문구와 규칙은 백엔드 ConsultationCreateRequest와 같아야 한다
 export const consultationSchema = z.object({
   customerName: z
     .string()

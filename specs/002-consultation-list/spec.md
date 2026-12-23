@@ -136,7 +136,7 @@ GET /api/consultations?cursor=MjAyNi0xMi0yMlQxMDozMCswOTowMF8yMQ&size=20&type=CO
 | 상태 | 상황 | `detail` | `errors` |
 |---|---|---|---|
 | 400 | [검증](#2-1-2-변환과-검증) 실패 | 입력값이 올바르지 않습니다. | 있음 |
-| 400 | 서버가 발급하지 않은 커서, 인코딩이 깨진 파라미터 | 요청 형식이 올바르지 않습니다. | 없음 |
+| 400 | 서버가 발급한 형식이 아닌 커서 | 요청 형식이 올바르지 않습니다. | 없음 |
 | 500 | 예상하지 못한 오류 | 일시적인 오류가 발생했습니다. | 없음 |
 
 조건에 맞는 상담이 없으면 200과 빈 `items`로 응답한다.
@@ -170,7 +170,6 @@ GET /api/consultations?cursor=MjAyNi0xMi0yMlQxMDozMCswOTowMF8yMQ&size=20&type=CO
 | | 1~100 | 페이지 크기는 1~100이어야 합니다. |
 | type, status, sort | 정해진 코드 값 | 값의 형식이 올바르지 않습니다. |
 | customerName | 50자 이하 | 검색어는 50자 이하로 입력해 주세요. |
-| | NUL 문자(`\u0000`) 없음 | 사용할 수 없는 문자가 포함되어 있습니다. |
 
 형식이 틀린 파라미터가 있으면 `errors`에는 형식 오류만 담는다. `cursor`는 나머지 검증을 통과한 뒤에 확인한다.
 
@@ -314,7 +313,7 @@ CREATE INDEX idx_consultation_status_created_at ON consultation (status, created
 
 | 상황 | 기대 결과 |
 |---|---|
-| `cursor=abc`, 커서의 일시가 DB 범위를 벗어남 | 400, `errors` 없음 |
+| `cursor=abc` | 400, `errors` 없음 |
 | `size=0`, `size=101`, `type=ABC`, `sort=ABC` | 400, `errors`에 해당 파라미터 |
 | 남은 상담이 정확히 `size`건 | 200, `nextCursor`는 `null` |
 | 커서의 상담이 삭제됨 | 200, 커서 위치 다음 상담부터 조회 |
@@ -322,8 +321,6 @@ CREATE INDEX idx_consultation_status_created_at ON consultation (status, created
 | 조건에 맞는 상담이 없음 | 200, 빈 `items`, `nextCursor`는 `null` |
 | 필터가 빈 값이거나 검색어가 공백뿐 | 해당 조건 미적용 |
 | 검색어에 `%`, `_`, `\` 포함 | 와일드카드가 아닌 글자 그대로 검색 |
-| 검색어에 NUL 문자 포함 | 400 |
-| 검색어의 인코딩이 깨짐(`%zz`, `%FF`) | 400, `errors` 없음 |
 
 ### 화면
 
@@ -332,5 +329,5 @@ CREATE INDEX idx_consultation_status_created_at ON consultation (status, created
 | 조건에 맞는 상담이 없음 | 빈 표 대신 "조건에 맞는 상담이 없습니다" 표시 |
 | 첫 페이지 또는 마지막 페이지 | 이전 또는 다음 버튼 비활성화 |
 | 필터를 빠르게 연달아 변경 | 마지막으로 고른 조건의 결과만 표시 |
-| URL의 조건이 잘못됨(`?type=ABC`, `?size=7`, `?sort=ABC`, 51자 이상이거나 NUL 문자가 있는 `customerName`) | 잘못된 조건은 무시하고 기본값으로 조회 |
+| URL의 조건이 잘못됨(`?type=ABC`, `?size=7`, `?sort=ABC`, 51자 이상인 `customerName`) | 잘못된 조건은 무시하고 기본값으로 조회 |
 | 이미 보여준 목록을 다시 불러오다 실패 | 오류 메시지와 다시 시도 버튼을 표시하고, 기존 목록 유지 |
