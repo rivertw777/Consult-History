@@ -3,7 +3,6 @@ import { CalendarCheck, ChartColumn, type LucideIcon } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Loading } from '@/components/Loading'
-import { today } from '@/lib/dateTime'
 import { consultationStatsQuery } from '../api/consultationApi'
 import {
   STATS_PERIOD_LABELS,
@@ -32,7 +31,7 @@ export function StatsSummary() {
       <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
         <Panel title="오늘 등록 건수" Icon={CalendarCheck}>
           {stats ? (
-            <div className="from-accent-soft to-surface flex flex-1 flex-col items-center justify-center gap-3 bg-linear-to-b py-8 tabular-nums">
+            <div className="from-accent-soft to-surface flex flex-1 flex-col items-center justify-center bg-linear-to-b py-8 tabular-nums">
               <p className="text-accent flex items-baseline gap-1">
                 <span
                   className={`font-bold tracking-tight ${stats.todayCount < 1000 ? 'text-7xl lg:text-8xl' : 'text-6xl'}`}
@@ -41,7 +40,6 @@ export function StatsSummary() {
                 </span>
                 <span className="text-xl font-semibold">건</span>
               </p>
-              <p className="text-ink-muted">{today().replaceAll('-', '.')} 기준</p>
             </div>
           ) : (
             !error && <PanelLoading />
