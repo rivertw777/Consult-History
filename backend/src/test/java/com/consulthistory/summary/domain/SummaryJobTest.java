@@ -13,10 +13,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SummaryJobTest {
 
     @ParameterizedTest
-    @CsvSource({"1, 0, 5", "2, 0, 15", "1, 3, 5", "1, 30, 30", "2, 30, 30", "1, 600, 60"})
-    @DisplayName("5초, 15초를 기다리고, LLM API가 알려 준 시간이 더 길면 60초까지 따른다")
-    void decidesRetryDelay(int attempts, long retryAfter, long expected) {
-        assertThat(job(attempts).retryDelay(Duration.ofSeconds(retryAfter))).isEqualTo(Duration.ofSeconds(expected));
+    @CsvSource({"1, 5", "2, 15"})
+    @DisplayName("첫 실패는 5초, 두 번째 실패는 15초를 기다린다")
+    void decidesRetryDelay(int attempts, long expected) {
+        assertThat(job(attempts).retryDelay()).isEqualTo(Duration.ofSeconds(expected));
     }
 
     @ParameterizedTest

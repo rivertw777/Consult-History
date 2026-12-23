@@ -48,7 +48,7 @@ export function SummaryPanel({ consultationId }: { consultationId: number }) {
           )}
           <div className="mt-5 space-y-3">
             <div className="flex justify-end">
-              <Button variant="soft" disabled={isSummarizing} onClick={requestSummary.request}>
+              <Button variant="soft" disabled={isSummarizing} onClick={() => requestSummary.mutate()}>
                 {summary ? '다시 요약' : 'AI 요약'}
               </Button>
             </div>

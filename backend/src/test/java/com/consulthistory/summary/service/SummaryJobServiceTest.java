@@ -31,7 +31,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 
@@ -191,19 +190,19 @@ class SummaryJobServiceTest {
         }
 
         @Test
-        @DisplayName("일시적인 실패면 알려 준 대기 시간 뒤에 다시 시도한다")
+        @DisplayName("일시적인 실패면 5초 뒤에 다시 시도한다")
         void schedulesRetry() {
             // given
             SummaryJob job = givenClaimed(1);
             givenConsultation();
             given(summaryClient.summarize(any())).willThrow(
-                    new SummaryFailedException(SummaryFailureReason.RATE_LIMITED, Duration.ofSeconds(30)));
+                    new SummaryFailedException(SummaryFailureReason.RATE_LIMITED));
 
             // when
             summaryJobService.processNext();
 
             // then
-            then(summaryJobMapper).should().retry(job, SummaryFailureReason.RATE_LIMITED, 30);
+            then(summaryJobMapper).should().retry(job, SummaryFailureReason.RATE_LIMITED, 5);
             then(summaryJobMapper).should(never()).fail(any(), any());
         }
 

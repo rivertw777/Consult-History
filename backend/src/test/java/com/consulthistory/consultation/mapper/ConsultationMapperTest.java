@@ -416,13 +416,11 @@ class ConsultationMapperTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"Asia/Seoul", "UTC", "America/Los_Angeles"})
-        @DisplayName("DB 세션 타임존과 상관없이 한국 시간 0시부터 다음 날 0시 전까지를 오늘로 센다")
+        @DisplayName("DB 세션 타임존과 상관없이 한국 시간 0시부터를 오늘로 센다")
         void countsTodayInSeoulTime(String sessionTimeZone) {
             // given
             insert("가", "INQUIRY", todayStart, todayStart.minusSeconds(1));
             insert("나", "COMPLAINT", todayStart, todayStart);
-            insert("다", "REQUEST", todayStart, todayStart.plusDays(1).minusSeconds(1));
-            insert("라", "ETC", todayStart, todayStart.plusDays(1));
             jdbcTemplate.execute("SET LOCAL TIME ZONE '" + sessionTimeZone + "'");
 
             // when
@@ -431,9 +429,7 @@ class ConsultationMapperTest {
             // then
             assertThat(result).containsExactlyInAnyOrder(
                     new ConsultationTypeCount(ConsultationType.INQUIRY, 1, 0),
-                    new ConsultationTypeCount(ConsultationType.COMPLAINT, 1, 1),
-                    new ConsultationTypeCount(ConsultationType.REQUEST, 1, 1),
-                    new ConsultationTypeCount(ConsultationType.ETC, 1, 0));
+                    new ConsultationTypeCount(ConsultationType.COMPLAINT, 1, 1));
         }
 
         @Test

@@ -11,9 +11,7 @@ export function parseFilter(params: URLSearchParams): ConsultationFilter {
   return {
     ...(type && { type }),
     ...(status && { status }),
-    ...(customerName &&
-      customerName.length <= CUSTOMER_NAME_MAX &&
-      !customerName.includes('\0') && { customerName }),
+    ...(customerName && customerName.length <= CUSTOMER_NAME_MAX && { customerName }),
     ...(size && { size }),
     ...(sort && { sort }),
   }

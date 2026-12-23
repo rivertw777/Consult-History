@@ -94,7 +94,7 @@ public class SummaryJobService {
 
     private void handleFailure(SummaryJob job, SummaryFailedException e) {
         if (job.canRetry(e.getReason())) {
-            Duration delay = job.retryDelay(e.getRetryAfter());
+            Duration delay = job.retryDelay();
             log.warn("Summary attempt {} failed with reason={}, retrying in {}s",
                     job.getAttempts(), e.getReason(), delay.toSeconds());
             summaryJobMapper.retry(job, e.getReason(), delay.toSeconds());

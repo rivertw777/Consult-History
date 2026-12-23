@@ -14,7 +14,6 @@ public class SummaryJob {
     private static final int MAX_ATTEMPTS = 3;
     private static final Duration FIRST_RETRY_DELAY = Duration.ofSeconds(5);
     private static final Duration SECOND_RETRY_DELAY = Duration.ofSeconds(15);
-    private static final Duration MAX_RETRY_DELAY = Duration.ofSeconds(60);
 
     private Long id;
     private Long consultationId;
@@ -31,9 +30,7 @@ public class SummaryJob {
         return attempts < reason.getMaxAttempts();
     }
 
-    public Duration retryDelay(Duration retryAfter) {
-        Duration delay = attempts == 1 ? FIRST_RETRY_DELAY : SECOND_RETRY_DELAY;
-        Duration requested = retryAfter.compareTo(MAX_RETRY_DELAY) > 0 ? MAX_RETRY_DELAY : retryAfter;
-        return requested.compareTo(delay) > 0 ? requested : delay;
+    public Duration retryDelay() {
+        return attempts == 1 ? FIRST_RETRY_DELAY : SECOND_RETRY_DELAY;
     }
 }

@@ -67,25 +67,23 @@ export function ConsultationListPage() {
               <ErrorMessage message={error.message} onRetry={() => void refetch()} isRetrying={isFetching} />
             </div>
           )}
-          {data ? (
-            data.items.length > 0 ? (
-              <ConsultationTable
-                items={data.items}
-                sort={filter.sort ?? SORTS[0]}
-                onSortChange={(sort) => changeFilter('sort', sort === SORTS[0] ? '' : sort)}
-              />
-            ) : (
-              <div className="text-ink-muted border-line flex flex-col items-center gap-3 border-t px-5 py-20">
-                <Inbox className="size-8" strokeWidth={1.5} />
-                <p>조건에 맞는 상담이 없습니다</p>
-              </div>
-            )
-          ) : (
-            !error && (
-              <div className="flex justify-center px-5 py-16">
-                <Loading />
-              </div>
-            )
+          {!data && !error && (
+            <div className="flex justify-center px-5 py-16">
+              <Loading />
+            </div>
+          )}
+          {data?.items.length === 0 && (
+            <div className="text-ink-muted border-line flex flex-col items-center gap-3 border-t px-5 py-20">
+              <Inbox className="size-8" strokeWidth={1.5} />
+              <p>조건에 맞는 상담이 없습니다</p>
+            </div>
+          )}
+          {data && data.items.length > 0 && (
+            <ConsultationTable
+              items={data.items}
+              sort={filter.sort ?? SORTS[0]}
+              onSortChange={(sort) => changeFilter('sort', sort === SORTS[0] ? '' : sort)}
+            />
           )}
         </div>
 

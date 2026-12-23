@@ -1,7 +1,6 @@
 package com.consulthistory.common.exception;
 
 import lombok.extern.slf4j.Slf4j;
-import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -27,11 +26,6 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleBusinessException(BusinessException ex, WebRequest request) {
         ExceptionCase exceptionCase = ex.getExceptionCase();
         return problem(exceptionCase.getStatus(), exceptionCase.getMessage(), request);
-    }
-
-    @ExceptionHandler
-    ProblemDetail handleUndecodableParameter(InvalidParameterException ex, WebRequest request) {
-        return problem(HttpStatus.BAD_REQUEST, messageFor(HttpStatus.BAD_REQUEST), request);
     }
 
     @ExceptionHandler

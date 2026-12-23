@@ -19,14 +19,13 @@ public record SummaryResult(String summary, SummaryCategory category, SummarySen
 
     static SummaryResult of(List<String> summaryLines, SummaryCategory category, SummarySentiment sentiment,
                             SummaryProvider provider, String model) {
-        if (summaryLines == null || category == null || sentiment == null) {
+        if (category == null || sentiment == null) {
             log.warn("Summary result rejected because a field is missing");
             throw new SummaryFailedException(SummaryFailureReason.INVALID_ANSWER);
         }
         List<String> lines = summaryLines.stream()
                 .filter(Objects::nonNull)
-                // NUL 문자는 PostgreSQL에 저장할 수 없다
-                .map(line -> line.replaceAll("[\\s\\x00]+", " ").strip())
+                .map(line -> line.replaceAll("\\s+", " ").strip())
                 .filter(line -> !line.isEmpty())
                 .toList();
         int longestLine = lines.stream().mapToInt(String::length).max().orElse(0);
