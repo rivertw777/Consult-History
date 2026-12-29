@@ -61,7 +61,6 @@ make start
 `make`가 없는 경우
 
 ```bash
-cp docker/.env.example docker/.env
 docker compose -f docker/compose.yaml up -d --build --wait
 ```
 
@@ -77,13 +76,14 @@ docker compose -f docker/compose.yaml up -d --build --wait
 | `make test-frontend` | 프론트엔드 패키지 설치, 린트, 타입 검사, 테스트 | Node.js 24 |
 | `make reset-db` | 로컬 데이터를 모두 삭제하고 초기 데이터로 다시 실행 | Docker |
 
-### 3.5. 실제 API 연동
+### 3.5. AI 요약 설정
 
-기본 설정은 API 키가 필요 없는 Mock입니다. 실제 API를 사용하려면 `docker/.env`에 다음 값을 설정하고 `make start`를 다시 실행합니다. 호출할 때마다 비용이 발생합니다.
+제출본의 `docker/.env`에 시연용 API 키가 들어 있어, 별도 설정 없이 실제 API로 요약합니다. 호출할 때마다 비용이 발생합니다.
+
+API 키 없이 실행하려면 `docker/.env`의 값을 다음과 같이 바꾸고 다시 실행합니다. 이때는 실제 AI 대신 Mock이 요약 결과를 만듭니다.
 
 ```bash
-SUMMARY_CLIENT=anthropic
-ANTHROPIC_API_KEY=발급받은 키
+SUMMARY_CLIENT=mock
 ```
 
 ---
